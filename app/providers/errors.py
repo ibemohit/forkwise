@@ -2,6 +2,10 @@ class ProviderError(Exception):
     pass
 
 
+class OrdersDisabled(ProviderError):
+    pass
+
+
 class ProviderAuthRequired(ProviderError):
     pass
 

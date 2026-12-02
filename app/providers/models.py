@@ -100,3 +100,4 @@ class OrderConfirmation(BaseModel):
     provider: str
     cart: Cart
     confirmed: bool
+    payment_method: str

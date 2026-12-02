@@ -3,7 +3,12 @@ from abc import ABC, abstractmethod
 from pydantic import BaseModel
 
 from app.config import settings
-from app.providers.errors import ProviderError
+from app.providers.errors import (
+    CapabilityNotSupported,
+    CartLimitExceeded,
+    OrdersDisabled,
+    ProviderError,
+)
 from app.providers.models import (
     Address,
     Cart,
@@ -25,6 +30,11 @@ class ProviderCapabilities(BaseModel):
 
 
 class FoodProvider(ABC):
+    @property
+    @abstractmethod
+    def name(self) -> str:
+        raise NotImplementedError
+
     @property
     @abstractmethod
     def capabilities(self) -> ProviderCapabilities:
@@ -70,10 +80,30 @@ class FoodProvider(ABC):
 
     async def place_order(self, confirmation: OrderConfirmation) -> Order:
         if not settings.orders_enabled:
-            raise ProviderError("orders are disabled")
+            raise OrdersDisabled("orders are disabled")
+
+        if not confirmation.confirmed:
+            raise ProviderError("order was not confirmed")
+
+        if confirmation.provider != self.name:
+            raise ProviderError("confirmation is for a different provider")
+
+        capabilities = self.capabilities
+        if confirmation.payment_method not in capabilities.payment_methods:
+            raise CapabilityNotSupported(
+                f"payment method {confirmation.payment_method!r} is not supported"
+            )
 
         current = await self.get_cart()
         if current != confirmation.cart:
             raise ProviderError("confirmation does not match the current cart")
+
+        if (
+            capabilities.max_cart_total is not None
+            and current.total > capabilities.max_cart_total
+        ):
+            raise CartLimitExceeded(
+                f"cart total {current.total} exceeds limit {capabilities.max_cart_total}"
+            )
 
         return await self._place_order(confirmation)

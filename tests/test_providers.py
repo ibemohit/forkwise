@@ -6,7 +6,12 @@ from pydantic import ValidationError
 
 from app.config import settings
 from app.providers.base import FoodProvider, ProviderCapabilities
-from app.providers.errors import ProviderError
+from app.providers.errors import (
+    CapabilityNotSupported,
+    CartLimitExceeded,
+    OrdersDisabled,
+    ProviderError,
+)
 from app.providers.models import (
     Address,
     Cart,
@@ -45,10 +50,37 @@ def _cart() -> Cart:
     )
 
 
+def _confirmation(**overrides) -> OrderConfirmation:
+    data = {
+        "provider": "test",
+        "cart": _cart(),
+        "confirmed": True,
+        "payment_method": "cod",
+    }
+    data.update(overrides)
+    return OrderConfirmation(**data)
+
+
 class DummyProvider(FoodProvider):
+    def __init__(
+        self,
+        name: str = "test",
+        capabilities: ProviderCapabilities | None = None,
+        cart: Cart | None = None,
+    ) -> None:
+        self._name = name
+        self._capabilities = capabilities or ProviderCapabilities(
+            payment_methods=["cod"]
+        )
+        self._cart = cart or _cart()
+
+    @property
+    def name(self) -> str:
+        return self._name
+
     @property
     def capabilities(self) -> ProviderCapabilities:
-        return ProviderCapabilities(payment_methods=["cod"])
+        return self._capabilities
 
     async def get_addresses(self) -> list[Address]:
         return []
@@ -63,12 +95,12 @@ class DummyProvider(FoodProvider):
         return []
 
     async def get_cart(self) -> Cart:
-        return _cart()
+        return self._cart
 
     async def update_cart(
         self, restaurant_id: str, address_id: str, lines: list[CartLine]
     ) -> Cart:
-        return _cart()
+        return self._cart
 
     async def get_orders(self) -> list[Order]:
         return []
@@ -78,7 +110,7 @@ class DummyProvider(FoodProvider):
 
     async def _place_order(self, confirmation: OrderConfirmation) -> Order:
         return Order(
-            provider="test",
+            provider=self._name,
             id="o1",
             status=OrderStatus.PLACED,
             cart=confirmation.cart,
@@ -98,7 +130,52 @@ def test_abstract_class_cannot_be_instantiated() -> None:
 def test_place_order_refuses_when_orders_disabled(monkeypatch) -> None:
     monkeypatch.setattr(settings, "orders_enabled", False)
     provider = DummyProvider()
-    confirmation = OrderConfirmation(provider="test", cart=_cart(), confirmed=True)
+
+    with pytest.raises(OrdersDisabled):
+        asyncio.run(provider.place_order(_confirmation()))
+
+
+def test_place_order_requires_confirmation(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "orders_enabled", True)
+    provider = DummyProvider()
 
     with pytest.raises(ProviderError):
-        asyncio.run(provider.place_order(confirmation))
+        asyncio.run(provider.place_order(_confirmation(confirmed=False)))
+
+
+def test_place_order_rejects_provider_mismatch(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "orders_enabled", True)
+    provider = DummyProvider()
+
+    with pytest.raises(ProviderError):
+        asyncio.run(provider.place_order(_confirmation(provider="someone-else")))
+
+
+def test_place_order_rejects_unsupported_payment_method(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "orders_enabled", True)
+    provider = DummyProvider()
+
+    with pytest.raises(CapabilityNotSupported):
+        asyncio.run(provider.place_order(_confirmation(payment_method="card")))
+
+
+def test_place_order_rejects_cart_over_limit(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "orders_enabled", True)
+    provider = DummyProvider(
+        capabilities=ProviderCapabilities(
+            payment_methods=["cod"], max_cart_total=Decimal(50)
+        )
+    )
+
+    with pytest.raises(CartLimitExceeded):
+        asyncio.run(provider.place_order(_confirmation()))
+
+
+def test_place_order_happy_path(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "orders_enabled", True)
+    provider = DummyProvider()
+
+    order = asyncio.run(provider.place_order(_confirmation()))
+
+    assert order.id == "o1"
+    assert order.status is OrderStatus.PLACED
