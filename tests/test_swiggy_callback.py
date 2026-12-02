@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import socket
 
 import pytest
@@ -210,3 +211,150 @@ def test_non_loopback_host_rejected() -> None:
 def test_missing_port_rejected() -> None:
     with pytest.raises(ValueError):
         OAuthCallbackListener("http://127.0.0.1/callback")
+
+
+def test_https_redirect_rejected() -> None:
+    with pytest.raises(ValueError):
+        OAuthCallbackListener("https://127.0.0.1:8765/callback")
+
+
+def test_query_string_rejected() -> None:
+    with pytest.raises(ValueError):
+        OAuthCallbackListener("http://127.0.0.1:8765/callback?x=1")
+
+
+def test_fragment_rejected() -> None:
+    with pytest.raises(ValueError):
+        OAuthCallbackListener("http://127.0.0.1:8765/callback#frag")
+
+
+def test_userinfo_rejected() -> None:
+    with pytest.raises(ValueError):
+        OAuthCallbackListener("http://user:pass@127.0.0.1:8765/callback")
+
+
+def test_empty_code_rejected() -> None:
+    port = _free_port()
+    listener = OAuthCallbackListener(_redirect_uri(port), timeout=TIMEOUT)
+
+    async def scenario():
+        task = await _start(listener)
+        empty = await _send(
+            port, b"GET /callback?code=&state=xyz HTTP/1.1\r\nHost: x\r\n\r\n"
+        )
+        await _send(
+            port, b"GET /callback?code=abc&state=xyz HTTP/1.1\r\nHost: x\r\n\r\n"
+        )
+        result = await task
+        return empty, result
+
+    empty, result = asyncio.run(scenario())
+
+    assert "400" in empty
+    assert result.code == "abc"
+
+
+def test_empty_state_rejected() -> None:
+    port = _free_port()
+    listener = OAuthCallbackListener(_redirect_uri(port), timeout=TIMEOUT)
+
+    async def scenario():
+        task = await _start(listener)
+        empty = await _send(
+            port, b"GET /callback?code=abc&state= HTTP/1.1\r\nHost: x\r\n\r\n"
+        )
+        await _send(
+            port, b"GET /callback?code=abc&state=xyz HTTP/1.1\r\nHost: x\r\n\r\n"
+        )
+        result = await task
+        return empty, result
+
+    empty, result = asyncio.run(scenario())
+
+    assert "400" in empty
+    assert result.state == "xyz"
+
+
+def test_empty_iss_rejected() -> None:
+    port = _free_port()
+    listener = OAuthCallbackListener(_redirect_uri(port), timeout=TIMEOUT)
+
+    async def scenario():
+        task = await _start(listener)
+        empty = await _send(
+            port,
+            b"GET /callback?code=abc&state=xyz&iss= HTTP/1.1\r\nHost: x\r\n\r\n",
+        )
+        await _send(
+            port, b"GET /callback?code=abc&state=xyz HTTP/1.1\r\nHost: x\r\n\r\n"
+        )
+        result = await task
+        return empty, result
+
+    empty, result = asyncio.run(scenario())
+
+    assert "400" in empty
+    assert result.iss is None
+
+
+def test_simultaneous_callbacks_capture_one_result() -> None:
+    port = _free_port()
+    listener = OAuthCallbackListener(_redirect_uri(port), timeout=TIMEOUT)
+
+    async def scenario():
+        task = await _start(listener)
+        first, second = await asyncio.gather(
+            _send(
+                port, b"GET /callback?code=aaa&state=xyz HTTP/1.1\r\nHost: x\r\n\r\n"
+            ),
+            _send(
+                port, b"GET /callback?code=bbb&state=xyz HTTP/1.1\r\nHost: x\r\n\r\n"
+            ),
+        )
+        result = await task
+        return first, second, result
+
+    first, second, result = asyncio.run(scenario())
+
+    assert "200" in first
+    assert "200" in second
+    assert result.code in {"aaa", "bbb"}
+
+
+def test_slow_client_times_out_and_cleans_up() -> None:
+    port = _free_port()
+    listener = OAuthCallbackListener(_redirect_uri(port), timeout=0.2)
+
+    async def scenario():
+        task = asyncio.create_task(listener.run())
+        await asyncio.sleep(0.05)
+        _reader, writer = await asyncio.open_connection("127.0.0.1", port)
+        writer.write(b"GET /callback?code=abc")
+        await writer.drain()
+        with pytest.raises(CallbackError):
+            await task
+        writer.close()
+        with contextlib.suppress(ConnectionError, OSError):
+            await writer.wait_closed()
+
+    asyncio.run(scenario())
+
+    assert listener._server is None
+    assert listener._handlers == set()
+
+
+def test_run_cancellation_cleans_up() -> None:
+    port = _free_port()
+    listener = OAuthCallbackListener(_redirect_uri(port), timeout=TIMEOUT)
+
+    async def scenario():
+        task = asyncio.create_task(listener.run())
+        await asyncio.sleep(0.05)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+
+    assert listener._server is None
+    assert listener._handlers == set()

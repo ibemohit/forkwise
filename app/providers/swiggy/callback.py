@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import webbrowser
 from urllib.parse import parse_qs, urlsplit
 
@@ -29,10 +30,19 @@ class OAuthCallbackListener:
         self, redirect_uri: str, timeout: float = DEFAULT_TIMEOUT_SECONDS
     ) -> None:
         parsed = urlsplit(redirect_uri)
-        if parsed.scheme not in ("http", "https"):
-            raise ValueError("redirect_uri must be an http(s) URL")
+        if parsed.scheme != "http":
+            raise ValueError(
+                "redirect_uri must use http on a loopback host; https is not "
+                "supported because this listener does not configure TLS"
+            )
         if parsed.hostname not in ("127.0.0.1", "localhost"):
             raise ValueError("redirect_uri host must be 127.0.0.1 or localhost")
+        if parsed.username is not None or parsed.password is not None:
+            raise ValueError("redirect_uri must not contain user information")
+        if parsed.query:
+            raise ValueError("redirect_uri must not contain a query string")
+        if parsed.fragment:
+            raise ValueError("redirect_uri must not contain a fragment")
         try:
             port = parsed.port
         except ValueError as exc:
@@ -49,6 +59,7 @@ class OAuthCallbackListener:
         self._captured = asyncio.Event()
         self._served = False
         self._server: asyncio.AbstractServer | None = None
+        self._handlers: set[asyncio.Task] = set()
 
     async def run(self) -> AuthorizationCodeResult:
         """Bind the listener, wait for one valid callback, then clean up."""
@@ -61,7 +72,7 @@ class OAuthCallbackListener:
         except TimeoutError as exc:
             raise CallbackError("timed out waiting for the OAuth callback") from exc
         finally:
-            self._close_server()
+            await self._cleanup()
         if self._result is None:  # pragma: no cover - defensive
             raise CallbackError("callback completed without a result")
         return self._result
@@ -69,16 +80,20 @@ class OAuthCallbackListener:
     async def _handle_client(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ) -> None:
+        task = asyncio.current_task()
+        if task is not None:
+            self._handlers.add(task)
         try:
             await self._process(reader, writer)
         except (TimeoutError, ValueError, ConnectionError):
-            await self._respond(writer, "400 Bad Request")
+            with contextlib.suppress(ConnectionError, OSError):
+                await self._respond(writer, "400 Bad Request")
         finally:
             writer.close()
-            try:
+            with contextlib.suppress(ConnectionError, OSError):
                 await writer.wait_closed()
-            except (ConnectionError, OSError):  # pragma: no cover - best effort
-                pass
+            if task is not None:
+                self._handlers.discard(task)
 
     async def _process(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
@@ -132,13 +147,13 @@ class OAuthCallbackListener:
         code = params.get("code")
         state = params.get("state")
         iss = params.get("iss")
-        if not code or len(code) != 1:
+        if not code or len(code) != 1 or code[0] == "":
             await self._respond(writer, "400 Bad Request")
             return
-        if not state or len(state) != 1:
+        if not state or len(state) != 1 or state[0] == "":
             await self._respond(writer, "400 Bad Request")
             return
-        if iss is not None and len(iss) != 1:
+        if iss is not None and (len(iss) != 1 or iss[0] == ""):
             await self._respond(writer, "400 Bad Request")
             return
 
@@ -147,11 +162,16 @@ class OAuthCallbackListener:
             state=state[0],
             iss=iss[0] if iss else None,
         )
+
+        # Claim the callback atomically: no ``await`` between the check and the
+        # assignment, so only one concurrent request can win.
+        if self._served:
+            await self._respond(writer, "200 OK", _SUCCESS_BODY)
+            return
+        self._served = True
+        self._result = result
         await self._respond(writer, "200 OK", _SUCCESS_BODY)
-        if not self._served:
-            self._served = True
-            self._result = result
-            self._captured.set()
+        self._captured.set()
 
     async def _respond(
         self, writer: asyncio.StreamWriter, status: str, body: bytes = b""
@@ -164,10 +184,21 @@ class OAuthCallbackListener:
         writer.write(headers + body)
         await writer.drain()
 
-    def _close_server(self) -> None:
-        if self._server is not None:
-            self._server.close()
-            self._server = None
+    async def _cleanup(self) -> None:
+        server = self._server
+        self._server = None
+        if server is not None:
+            server.close()
+            with contextlib.suppress(ConnectionError, OSError):
+                await server.wait_closed()
+
+        current = asyncio.current_task()
+        others = [task for task in self._handlers if task is not current]
+        for task in others:
+            if not task.done():
+                task.cancel()
+        if others:
+            await asyncio.gather(*others, return_exceptions=True)
 
 
 async def open_authorization_url(url: str) -> None:
