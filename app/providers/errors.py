@@ -1,0 +1,22 @@
+class ProviderError(Exception):
+    pass
+
+
+class ProviderAuthRequired(ProviderError):
+    pass
+
+
+class CapabilityNotSupported(ProviderError):
+    pass
+
+
+class RestaurantClosed(ProviderError):
+    pass
+
+
+class MinimumOrderNotMet(ProviderError):
+    pass
+
+
+class CartLimitExceeded(ProviderError):
+    pass
