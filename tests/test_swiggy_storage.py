@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import stat
 
 import pytest
@@ -7,7 +8,7 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from pydantic import AnyUrl
 
 from app.providers.swiggy.config import SwiggyOAuthSettings, build_client_metadata
-from app.providers.swiggy.storage import FileTokenStorage
+from app.providers.swiggy.storage import FileTokenStorage, TokenStorageError
 
 REDIRECT_URI = "http://127.0.0.1:8765/callback"
 
@@ -130,3 +131,94 @@ def test_written_file_is_valid_json(tmp_path) -> None:
 
     payload = json.loads(storage._path.read_text(encoding="utf-8"))
     assert "tokens" in payload
+
+
+def test_unreadable_file_raises(tmp_path) -> None:
+    path = tmp_path / "swiggy-staging.json"
+    path.write_text("{}")
+    os.chmod(path, 0o000)
+    storage = FileTokenStorage("staging", base_dir=tmp_path)
+
+    with pytest.raises(TokenStorageError):
+        asyncio.run(storage.get_tokens())
+
+
+def test_corrupt_file_is_not_overwritten(tmp_path) -> None:
+    path = tmp_path / "swiggy-staging.json"
+    path.write_text("{not json")
+    storage = FileTokenStorage("staging", base_dir=tmp_path)
+
+    with pytest.raises(TokenStorageError):
+        asyncio.run(storage.set_tokens(_token()))
+
+    assert path.read_text(encoding="utf-8") == "{not json"
+
+
+def test_symlink_is_rejected(tmp_path) -> None:
+    real = tmp_path / "real.json"
+    real.write_text("{}")
+    os.symlink(real, tmp_path / "swiggy-staging.json")
+    storage = FileTokenStorage("staging", base_dir=tmp_path)
+
+    with pytest.raises(TokenStorageError):
+        asyncio.run(storage.get_tokens())
+
+
+def test_non_regular_file_is_rejected(tmp_path) -> None:
+    (tmp_path / "swiggy-staging.json").mkdir()
+    storage = FileTokenStorage("staging", base_dir=tmp_path)
+
+    with pytest.raises(TokenStorageError):
+        asyncio.run(storage.get_tokens())
+
+
+def test_directory_creation_failure_raises(tmp_path) -> None:
+    blocker = tmp_path / "blocker"
+    blocker.write_text("not a directory")
+    storage = FileTokenStorage("staging", base_dir=blocker)
+
+    with pytest.raises(TokenStorageError):
+        asyncio.run(storage.set_tokens(_token()))
+
+
+def test_directory_chmod_failure_raises(tmp_path, monkeypatch) -> None:
+    storage = FileTokenStorage("staging", base_dir=tmp_path / "newdir")
+
+    def deny(*args, **kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(os, "chmod", deny)
+
+    with pytest.raises(TokenStorageError):
+        asyncio.run(storage.set_tokens(_token()))
+
+
+def test_failed_write_preserves_existing_credentials(tmp_path, monkeypatch) -> None:
+    storage = FileTokenStorage("staging", base_dir=tmp_path)
+    asyncio.run(storage.set_tokens(_token()))
+    before = storage._path.read_text(encoding="utf-8")
+
+    def boom(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, "replace", boom)
+
+    with pytest.raises(OSError):
+        asyncio.run(storage.set_tokens(_token()))
+
+    assert storage._path.read_text(encoding="utf-8") == before
+    assert list(tmp_path.glob(".swiggy-*.tmp")) == []
+
+
+def test_temp_file_removed_on_unexpected_error(tmp_path, monkeypatch) -> None:
+    storage = FileTokenStorage("staging", base_dir=tmp_path)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(os, "fsync", boom)
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(storage.set_tokens(_token()))
+
+    assert list(tmp_path.glob(".swiggy-*.tmp")) == []
