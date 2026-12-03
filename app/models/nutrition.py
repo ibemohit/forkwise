@@ -11,7 +11,6 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
-    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -20,7 +19,6 @@ from app.models.base import Base, TimestampMixin, UUIDMixin
 
 if TYPE_CHECKING:
     from app.models.identity import User
-    from app.models.orders import Order
 
 
 class NutritionProfile(Base, UUIDMixin, TimestampMixin):
@@ -56,7 +54,9 @@ class NutritionProfile(Base, UUIDMixin, TimestampMixin):
 
     __table_args__ = (
         CheckConstraint("age BETWEEN 1 AND 120", name="ck_nutrition_age"),
-        CheckConstraint("home_food_pct BETWEEN 0 AND 100", name="ck_nutrition_home_food_pct"),
+        CheckConstraint(
+            "home_food_pct BETWEEN 0 AND 100", name="ck_nutrition_home_food_pct"
+        ),
         CheckConstraint("height_cm > 0", name="ck_nutrition_height_positive"),
         CheckConstraint("weight_kg > 0", name="ck_nutrition_weight_positive"),
     )

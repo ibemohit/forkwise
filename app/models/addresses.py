@@ -1,18 +1,14 @@
-from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 from uuid import UUID
 
 from sqlalchemy import (
     Boolean,
-    CheckConstraint,
-    DateTime,
     ForeignKey,
     Index,
     String,
-    Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import JSON, JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -26,10 +22,13 @@ class UserAddress(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "user_addresses"
 
     user_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
     )
     provider_connection_id: Mapped[Optional[UUID]] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("provider_connections.id", ondelete="SET NULL")
+        PG_UUID(as_uuid=True),
+        ForeignKey("provider_connections.id", ondelete="SET NULL"),
     )
     provider_address_id: Mapped[Optional[str]] = mapped_column(String(255))
     label: Mapped[str] = mapped_column(String(100), nullable=False)

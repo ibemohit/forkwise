@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import TYPE_CHECKING, Optional, List
+from typing import TYPE_CHECKING, Optional
 from uuid import UUID
 
 from sqlalchemy import (
@@ -51,7 +51,9 @@ class Order(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "orders"
 
     user_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
     )
     provider_connection_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
@@ -81,13 +83,19 @@ class Order(Base, UUIDMixin, TimestampMixin):
     payment_reference: Mapped[Optional[str]] = mapped_column(String(255))
     subtotal: Mapped[str] = mapped_column(Numeric(12, 2), nullable=False)
     tax: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
-    delivery_fee: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
+    delivery_fee: Mapped[str] = mapped_column(
+        Numeric(12, 2), default="0", nullable=False
+    )
     other_fees: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
     discount: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
     total: Mapped[str] = mapped_column(Numeric(12, 2), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="INR", nullable=False)
-    estimated_delivery_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    actual_delivery_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    estimated_delivery_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True)
+    )
+    actual_delivery_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True)
+    )
     cancelled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     cancellation_reason: Mapped[Optional[str]] = mapped_column(Text)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
@@ -96,8 +104,12 @@ class Order(Base, UUIDMixin, TimestampMixin):
     paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     user: Mapped["User"] = relationship(back_populates="orders")
-    provider_connection: Mapped["ProviderConnection"] = relationship(back_populates="orders")
-    provider_restaurant: Mapped["ProviderRestaurant"] = relationship(back_populates="orders")
+    provider_connection: Mapped["ProviderConnection"] = relationship(
+        back_populates="orders"
+    )
+    provider_restaurant: Mapped["ProviderRestaurant"] = relationship(
+        back_populates="orders"
+    )
     address: Mapped[Optional["UserAddress"]] = relationship()
     cart: Mapped[Optional["Cart"]] = relationship(back_populates="order")
     items: Mapped[list["OrderItem"]] = relationship(
@@ -134,10 +146,19 @@ class Order(Base, UUIDMixin, TimestampMixin):
         Index("ix_orders_created_at", "created_at"),
         Index("ix_orders_placed_at", "placed_at"),
         Index("ix_orders_paid_at", "paid_at"),
-        Index("ix_orders_provider_order", "provider_connection_id", "provider_order_id", unique=True,
-            postgresql_where=("provider_order_id IS NOT NULL")),
-        Index("ix_orders_cart_unique", "cart_id", unique=True,
-            postgresql_where=("cart_id IS NOT NULL")),
+        Index(
+            "ix_orders_provider_order",
+            "provider_connection_id",
+            "provider_order_id",
+            unique=True,
+            postgresql_where=("provider_order_id IS NOT NULL"),
+        ),
+        Index(
+            "ix_orders_cart_unique",
+            "cart_id",
+            unique=True,
+            postgresql_where=("cart_id IS NOT NULL"),
+        ),
     )
 
 
@@ -154,8 +175,12 @@ class OrderItem(Base, UUIDMixin, TimestampMixin):
         ForeignKey("provider_menu_items.id", ondelete="SET NULL"),
     )
     provider_item_id: Mapped[str] = mapped_column(String(255), nullable=False)
-    provider_variant_ids: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
-    provider_addon_ids: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    provider_variant_ids: Mapped[list] = mapped_column(
+        JSONB, default=list, nullable=False
+    )
+    provider_addon_ids: Mapped[list] = mapped_column(
+        JSONB, default=list, nullable=False
+    )
     quantity: Mapped[int] = mapped_column(default=1, nullable=False)
     unit_price: Mapped[str] = mapped_column(Numeric(12, 2), nullable=False)
     line_total: Mapped[str] = mapped_column(Numeric(12, 2), nullable=False)
@@ -220,11 +245,14 @@ class OrderSubmissionKey(Base, UUIDMixin, TimestampMixin):
     idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False)
     current_attempt_id: Mapped[Optional[UUID]] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("order_submission_attempts.id", ondelete="SET NULL", deferrable=True, initially="DEFERRED"),
+        ForeignKey(
+            "order_submission_attempts.id",
+            ondelete="SET NULL",
+            deferrable=True,
+            initially="DEFERRED",
+        ),
     )
-    status: Mapped[str] = mapped_column(
-        String(30), default="available", nullable=False
-    )
+    status: Mapped[str] = mapped_column(String(30), default="available", nullable=False)
     claim_token: Mapped[Optional[UUID]] = mapped_column(PG_UUID(as_uuid=True))
 
     order: Mapped["Order"] = relationship(back_populates="submission_keys")
@@ -264,7 +292,9 @@ class OrderSubmissionAttempt(Base, UUIDMixin, TimestampMixin):
     request_timestamp: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
-    response_timestamp: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    response_timestamp: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True)
+    )
     response_payload: Mapped[Optional[dict]] = mapped_column(JSONB)
     response_text: Mapped[Optional[str]] = mapped_column(Text)
     outcome: Mapped[str] = mapped_column(String(30), nullable=False)

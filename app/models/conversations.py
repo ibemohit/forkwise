@@ -17,7 +17,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base, TimestampMixin, UUIDMixin
 
 if TYPE_CHECKING:
-    from app.models.identity import User, UserIdentity, UserSession
+    from app.models.identity import User, UserIdentity
     from app.models.provider_oauth import ProviderConnection
     from app.models.analytics import AnalyticsEvent
 
@@ -32,10 +32,13 @@ class Conversation(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "conversations"
 
     user_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
     )
     provider_connection_id: Mapped[Optional[UUID]] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("provider_connections.id", ondelete="SET NULL")
+        PG_UUID(as_uuid=True),
+        ForeignKey("provider_connections.id", ondelete="SET NULL"),
     )
     identity_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
@@ -45,7 +48,9 @@ class Conversation(Base, UUIDMixin, TimestampMixin):
     title: Mapped[Optional[str]] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.now)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=datetime.now
+    )
     last_message_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 

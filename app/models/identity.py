@@ -1,12 +1,11 @@
 import enum
 from datetime import datetime
-from typing import TYPE_CHECKING, Optional, List
+from typing import TYPE_CHECKING, Optional
 from uuid import UUID
 
 from sqlalchemy import (
     JSON,
     Boolean,
-    CheckConstraint,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -101,7 +100,9 @@ class UserIdentity(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "user_identities"
 
     user_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
     )
     identity_type: Mapped[str] = mapped_column(String(30), nullable=False)
     identity_provider: Mapped[str] = mapped_column(String(50), nullable=False)
@@ -122,7 +123,10 @@ class UserIdentity(Base, UUIDMixin, TimestampMixin):
 
     __table_args__ = (
         UniqueConstraint(
-            "user_id", "identity_type", "identity_provider", name="uq_user_identity_type_provider"
+            "user_id",
+            "identity_type",
+            "identity_provider",
+            name="uq_user_identity_type_provider",
         ),
         UniqueConstraint(
             "identity_provider",
@@ -146,17 +150,23 @@ class UserSession(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "user_sessions"
 
     user_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
     )
     identity_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("user_identities.id", ondelete="CASCADE"),
         nullable=False,
     )
-    session_token_hash: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    session_token_hash: Mapped[str] = mapped_column(
+        String(255), unique=True, nullable=False
+    )
     device_info: Mapped[Optional[dict]] = mapped_column(JSON)
     ip_address: Mapped[Optional[str]] = mapped_column(INET)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     user: Mapped["User"] = relationship(back_populates="sessions")
@@ -180,16 +190,33 @@ class UserPreferences(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "user_preferences"
 
     user_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
     )
-    dietary_restrictions: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    dietary_restrictions: Mapped[list] = mapped_column(
+        JSON, default=list, nullable=False
+    )
     allergens: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
-    cuisine_preferences: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
-    spice_tolerance: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
-    price_sensitivity: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
-    notification_preferences: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    cuisine_preferences: Mapped[list] = mapped_column(
+        JSON, default=list, nullable=False
+    )
+    spice_tolerance: Mapped[str] = mapped_column(
+        String(20), default="medium", nullable=False
+    )
+    price_sensitivity: Mapped[str] = mapped_column(
+        String(20), default="medium", nullable=False
+    )
+    notification_preferences: Mapped[dict] = mapped_column(
+        JSON, default=dict, nullable=False
+    )
     privacy_settings: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
-    nutrition_tracking_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    nutrition_consent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    nutrition_tracking_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
+    nutrition_consent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True)
+    )
 
     user: Mapped["User"] = relationship(back_populates="preferences")

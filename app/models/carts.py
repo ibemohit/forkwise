@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import TYPE_CHECKING, Optional, List
+from typing import TYPE_CHECKING, Optional
 from uuid import UUID
 
 from sqlalchemy import (
@@ -36,7 +36,9 @@ class Cart(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "carts"
 
     user_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
     )
     provider_connection_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
@@ -58,7 +60,9 @@ class Cart(Base, UUIDMixin, TimestampMixin):
     status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
     subtotal: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
     tax: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
-    delivery_fee: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
+    delivery_fee: Mapped[str] = mapped_column(
+        Numeric(12, 2), default="0", nullable=False
+    )
     other_fees: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
     discount: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
     total: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
@@ -69,8 +73,12 @@ class Cart(Base, UUIDMixin, TimestampMixin):
     is_demo: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     user: Mapped["User"] = relationship(back_populates="carts")
-    provider_connection: Mapped["ProviderConnection"] = relationship(back_populates="carts")
-    provider_restaurant: Mapped["ProviderRestaurant"] = relationship(back_populates="carts")
+    provider_connection: Mapped["ProviderConnection"] = relationship(
+        back_populates="carts"
+    )
+    provider_restaurant: Mapped["ProviderRestaurant"] = relationship(
+        back_populates="carts"
+    )
     address: Mapped["UserAddress"] = relationship()
     items: Mapped[list["CartItem"]] = relationship(
         back_populates="cart", cascade="all, delete-orphan"
@@ -80,7 +88,9 @@ class Cart(Base, UUIDMixin, TimestampMixin):
     )
 
     __table_args__ = (
-        UniqueConstraint("user_id", "provider_connection_id", name="uq_cart_user_provider"),
+        UniqueConstraint(
+            "user_id", "provider_connection_id", name="uq_cart_user_provider"
+        ),
         ForeignKeyConstraint(
             ["user_id", "provider_connection_id"],
             ["provider_connections.user_id", "provider_connections.id"],
@@ -112,8 +122,12 @@ class CartItem(Base, UUIDMixin, TimestampMixin):
         ForeignKey("provider_menu_items.id", ondelete="SET NULL"),
     )
     provider_item_id: Mapped[str] = mapped_column(String(255), nullable=False)
-    provider_variant_ids: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
-    provider_addon_ids: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    provider_variant_ids: Mapped[list] = mapped_column(
+        JSONB, default=list, nullable=False
+    )
+    provider_addon_ids: Mapped[list] = mapped_column(
+        JSONB, default=list, nullable=False
+    )
     quantity: Mapped[int] = mapped_column(default=1, nullable=False)
     unit_price: Mapped[str] = mapped_column(Numeric(12, 2), nullable=False)
     line_total: Mapped[str] = mapped_column(Numeric(12, 2), nullable=False)

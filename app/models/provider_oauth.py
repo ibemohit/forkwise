@@ -1,9 +1,8 @@
 from datetime import datetime
-from typing import TYPE_CHECKING, Optional, List
+from typing import TYPE_CHECKING, Optional
 from uuid import UUID
 
 from sqlalchemy import (
-    Boolean,
     DateTime,
     ForeignKey,
     Index,
@@ -29,13 +28,19 @@ class ProviderOAuthClient(Base, UUIDMixin, TimestampMixin):
     environment: Mapped[str] = mapped_column(String(30), nullable=False)
     client_id: Mapped[str] = mapped_column(String(255), nullable=False)
     client_secret_encrypted: Mapped[Optional[bytes]] = mapped_column(BYTEA)
-    redirect_configuration: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
+    redirect_configuration: Mapped[dict] = mapped_column(
+        JSONB, default=dict, nullable=False
+    )
     encryption_key_version: Mapped[int] = mapped_column(default=1, nullable=False)
 
-    connections: Mapped[list["ProviderConnection"]] = relationship(back_populates="oauth_client")
+    connections: Mapped[list["ProviderConnection"]] = relationship(
+        back_populates="oauth_client"
+    )
 
     __table_args__ = (
-        UniqueConstraint("provider", "environment", name="uq_provider_oauth_client_env"),
+        UniqueConstraint(
+            "provider", "environment", name="uq_provider_oauth_client_env"
+        ),
         Index("ix_provider_oauth_clients_provider_env", "provider", "environment"),
     )
 
@@ -52,7 +57,9 @@ class ProviderConnection(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "provider_connections"
 
     user_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
     )
     provider: Mapped[str] = mapped_column(String(50), nullable=False)
     provider_oauth_client_id: Mapped[UUID] = mapped_column(
@@ -71,7 +78,9 @@ class ProviderConnection(Base, UUIDMixin, TimestampMixin):
     last_error_message: Mapped[Optional[str]] = mapped_column(Text)
 
     user: Mapped["User"] = relationship(back_populates="provider_connections")
-    oauth_client: Mapped["ProviderOAuthClient"] = relationship(back_populates="connections")
+    oauth_client: Mapped["ProviderOAuthClient"] = relationship(
+        back_populates="connections"
+    )
     credentials: Mapped[Optional["OAuthCredentials"]] = relationship(
         back_populates="connection", cascade="all, delete-orphan", uselist=False
     )
@@ -86,7 +95,9 @@ class ProviderConnection(Base, UUIDMixin, TimestampMixin):
     )
 
     __table_args__ = (
-        UniqueConstraint("user_id", "provider", name="uq_provider_connection_user_provider"),
+        UniqueConstraint(
+            "user_id", "provider", name="uq_provider_connection_user_provider"
+        ),
         UniqueConstraint("user_id", "id", name="uq_provider_connection_user_id"),
         Index("ix_provider_connections_user_id", "user_id"),
         Index("ix_provider_connections_provider", "provider"),
@@ -106,12 +117,18 @@ class OAuthCredentials(Base, UUIDMixin, TimestampMixin):
     )
     access_token_encrypted: Mapped[bytes] = mapped_column(BYTEA, nullable=False)
     refresh_token_encrypted: Mapped[Optional[bytes]] = mapped_column(BYTEA)
-    token_type: Mapped[str] = mapped_column(String(50), default="Bearer", nullable=False)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    token_type: Mapped[str] = mapped_column(
+        String(50), default="Bearer", nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     scope: Mapped[Optional[str]] = mapped_column(Text)
     encryption_key_version: Mapped[int] = mapped_column(default=1, nullable=False)
 
-    connection: Mapped["ProviderConnection"] = relationship(back_populates="credentials")
+    connection: Mapped["ProviderConnection"] = relationship(
+        back_populates="credentials"
+    )
 
     __table_args__ = (
         Index("ix_oauth_credentials_connection_id", "connection_id", unique=True),
@@ -136,9 +153,13 @@ class OAuthFlowState(Base, UUIDMixin, TimestampMixin):
     auth_code_encrypted: Mapped[Optional[bytes]] = mapped_column(BYTEA)
     claim_token: Mapped[Optional[UUID]] = mapped_column(PG_UUID(as_uuid=True))
     consumed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
-    connection: Mapped["ProviderConnection"] = relationship(back_populates="flow_states")
+    connection: Mapped["ProviderConnection"] = relationship(
+        back_populates="flow_states"
+    )
 
     __table_args__ = (
         Index("ix_oauth_flow_state_connection_id", "connection_id"),

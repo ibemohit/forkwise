@@ -1,14 +1,11 @@
-from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 from uuid import UUID
 
 from sqlalchemy import (
-    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
     String,
-    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -24,7 +21,9 @@ class AnalyticsEvent(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "analytics_events"
 
     user_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
     )
     conversation_id: Mapped[Optional[UUID]] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("conversations.id", ondelete="SET NULL")
@@ -42,7 +41,9 @@ class AnalyticsEvent(Base, UUIDMixin, TimestampMixin):
     is_demo: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     user: Mapped["User"] = relationship(back_populates="analytics_events")
-    conversation: Mapped[Optional["Conversation"]] = relationship(back_populates="analytics_events")
+    conversation: Mapped[Optional["Conversation"]] = relationship(
+        back_populates="analytics_events"
+    )
     identity: Mapped[Optional["UserIdentity"]] = relationship()
     session: Mapped[Optional["UserSession"]] = relationship()
 
