@@ -6,6 +6,7 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     orders_enabled: bool = False
+    database_url: str
 
 
 settings = Settings()
