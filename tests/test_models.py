@@ -291,52 +291,6 @@ def test_provider_oauth_client_env_unique():
     ), "provider_oauth_clients missing UNIQUE(provider, environment)"
 
 
-def test_is_demo_columns():
-    """Test that the 10 designated tables have is_demo column."""
-    demo_tables = {
-        "provider_restaurants",
-        "provider_menu_items",
-        "carts",
-        "cart_items",
-        "orders",
-        "order_items",
-        "budget_transactions",
-        "nutrition_logs",
-        "analytics_events",
-        "messages",
-    }
-    for table_name in demo_tables:
-        table = Base.metadata.tables[table_name]
-        assert "is_demo" in table.columns, f"Table {table_name} missing is_demo column"
-        col = table.columns["is_demo"]
-        assert col.default is not None, f"Table {table_name} is_demo missing default"
-        assert col.nullable is False, f"Table {table_name} is_demo should be NOT NULL"
-
-
-def test_non_demo_tables_no_is_demo():
-    """Test that non-demo tables don't have is_demo column."""
-    non_demo_tables = {
-        "users",
-        "user_identities",
-        "user_sessions",
-        "user_preferences",
-        "user_addresses",
-        "provider_connections",
-        "provider_oauth_clients",
-        "oauth_credentials",
-        "oauth_flow_state",
-        "budget_profiles",
-        "budget_reservations",
-        "nutrition_profiles",
-        "conversations",
-    }
-    for table_name in non_demo_tables:
-        table = Base.metadata.tables[table_name]
-        assert (
-            "is_demo" not in table.columns
-        ), f"Table {table_name} should not have is_demo column"
-
-
 def test_user_preferences_nutrition_consent():
     """Test that user_preferences has nutrition consent fields."""
     table = Base.metadata.tables["user_preferences"]

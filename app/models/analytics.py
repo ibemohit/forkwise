@@ -38,7 +38,6 @@ class AnalyticsEvent(Base, UUIDMixin, TimestampMixin):
     event_name: Mapped[str] = mapped_column(String(100), nullable=False)
     properties: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
     provider: Mapped[Optional[str]] = mapped_column(String(50))
-    is_demo: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     user: Mapped["User"] = relationship(back_populates="analytics_events")
     conversation: Mapped[Optional["Conversation"]] = relationship(
@@ -69,4 +68,10 @@ class AnalyticsEvent(Base, UUIDMixin, TimestampMixin):
         Index("ix_analytics_events_conversation_id", "conversation_id"),
         Index("ix_analytics_events_identity_id", "identity_id"),
         Index("ix_analytics_events_session_id", "session_id"),
+        Index(
+            "ix_analytics_user_type_time",
+            "user_id",
+            "event_type",
+            "created_at",
+        ),
     )

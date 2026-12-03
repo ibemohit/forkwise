@@ -93,7 +93,6 @@ class NutritionLog(Base, UUIDMixin, TimestampMixin):
     meal_type: Mapped[Optional[str]] = mapped_column(String(20))
     notes: Mapped[Optional[str]] = mapped_column(Text)
     is_estimate: Mapped[bool] = mapped_column(default=True, nullable=False)
-    is_demo: Mapped[bool] = mapped_column(default=False, nullable=False)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
 
     profile: Mapped[Optional["NutritionProfile"]] = relationship(back_populates="logs")
@@ -103,4 +102,9 @@ class NutritionLog(Base, UUIDMixin, TimestampMixin):
         Index("ix_nutrition_logs_logged_at", "logged_at"),
         Index("ix_nutrition_logs_order_id", "order_id"),
         Index("ix_nutrition_logs_source", "source"),
+        Index(
+            "ix_nutrition_logs_user_logged",
+            "user_id",
+            "logged_at",
+        ),
     )

@@ -108,7 +108,6 @@ class Message(Base, UUIDMixin, TimestampMixin):
     tokens_output: Mapped[Optional[int]] = mapped_column()
     model_name: Mapped[Optional[str]] = mapped_column(String(100))
     latency_ms: Mapped[Optional[int]] = mapped_column()
-    is_demo: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
 

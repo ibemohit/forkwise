@@ -70,7 +70,6 @@ class Cart(Base, UUIDMixin, TimestampMixin):
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
     expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     converted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    is_demo: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     user: Mapped["User"] = relationship(back_populates="carts")
     provider_connection: Mapped["ProviderConnection"] = relationship(
@@ -106,6 +105,7 @@ class Cart(Base, UUIDMixin, TimestampMixin):
         Index("ix_carts_provider_restaurant", "provider_restaurant_id"),
         Index("ix_carts_status", "status"),
         Index("ix_carts_expires_at", "expires_at"),
+        Index("ix_carts_user_status", "user_id", "status"),
     )
 
 
@@ -134,7 +134,6 @@ class CartItem(Base, UUIDMixin, TimestampMixin):
     item_name_snapshot: Mapped[str] = mapped_column(String(255), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="INR", nullable=False)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
-    is_demo: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     cart: Mapped["Cart"] = relationship(back_populates="items")
     provider_menu_item: Mapped[Optional["ProviderMenuItem"]] = relationship(

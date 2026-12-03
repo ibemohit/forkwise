@@ -2,6 +2,12 @@
 .env
 .venv/
 
+# Local database files
+*.db
+*.sqlite3
+*.sqlite
+pgdata/
+
 # Python
 __pycache__/
 *.py[cod]

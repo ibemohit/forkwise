@@ -99,7 +99,6 @@ class Order(Base, UUIDMixin, TimestampMixin):
     cancelled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     cancellation_reason: Mapped[Optional[str]] = mapped_column(Text)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
-    is_demo: Mapped[bool] = mapped_column(default=False, nullable=False)
     placed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
@@ -147,6 +146,16 @@ class Order(Base, UUIDMixin, TimestampMixin):
         Index("ix_orders_placed_at", "placed_at"),
         Index("ix_orders_paid_at", "paid_at"),
         Index(
+            "ix_orders_user_created",
+            "user_id",
+            "created_at",
+        ),
+        Index(
+            "ix_orders_user_placed",
+            "user_id",
+            "placed_at",
+        ),
+        Index(
             "ix_orders_provider_order",
             "provider_connection_id",
             "provider_order_id",
@@ -187,7 +196,6 @@ class OrderItem(Base, UUIDMixin, TimestampMixin):
     item_name_snapshot: Mapped[str] = mapped_column(String(255), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="INR", nullable=False)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
-    is_demo: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     order: Mapped["Order"] = relationship(back_populates="items")
     provider_menu_item: Mapped[Optional["ProviderMenuItem"]] = relationship(
@@ -250,6 +258,7 @@ class OrderSubmissionKey(Base, UUIDMixin, TimestampMixin):
             ondelete="SET NULL",
             deferrable=True,
             initially="DEFERRED",
+            use_alter=True,
         ),
     )
     status: Mapped[str] = mapped_column(String(30), default="available", nullable=False)

@@ -73,13 +73,6 @@ class BudgetProfile(Base, UUIDMixin, TimestampMixin):
             "reservation_ttl_minutes > 0", name="ck_budget_reservation_ttl"
         ),
         Index("ix_budget_profiles_user_id", "user_id"),
-        Index(
-            "ix_budget_profiles_active_period",
-            "user_id",
-            "period",
-            "currency",
-            postgresql_where=("is_active = true"),
-        ),
     )
 
 
@@ -123,7 +116,6 @@ class BudgetTransaction(Base, UUIDMixin, TimestampMixin):
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
     period_end: Mapped[date] = mapped_column(Date, nullable=False)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
-    is_demo: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     profile: Mapped["BudgetProfile"] = relationship(back_populates="transactions")
 
@@ -137,26 +129,26 @@ class BudgetTransaction(Base, UUIDMixin, TimestampMixin):
         ),
         CheckConstraint("amount > 0", name="ck_budget_txn_amount_positive"),
         Index(
-            "uq_budget_txn_order_spending",
+            "ix_budget_txn_order_spending",
             "order_id",
             unique=True,
             postgresql_where=("order_id IS NOT NULL AND transaction_type = 'spending'"),
         ),
         Index(
-            "uq_budget_txn_refund_event",
+            "ix_budget_txn_refund_event",
             "refund_event_id",
             unique=True,
             postgresql_where=("refund_event_id IS NOT NULL"),
         ),
         Index(
-            "uq_budget_txn_reservation",
+            "ix_budget_txn_res_consumption",
             "reservation_id",
             unique=True,
             postgresql_where=("reservation_id IS NOT NULL"),
         ),
         Index("ix_budget_transactions_profile_id", "budget_profile_id"),
         Index(
-            "ix_budget_transactions_period",
+            "ix_budget_txn_profile_period",
             "budget_profile_id",
             "period_start",
             "period_end",
@@ -207,8 +199,9 @@ class BudgetReservation(Base, UUIDMixin, TimestampMixin):
         Index("ix_budget_reservations_order_id", "order_id"),
         Index("ix_budget_reservations_status", "status"),
         Index("ix_budget_reservations_expires_at", "expires_at"),
+        Index("ix_budget_res_profile_status", "budget_profile_id", "status"),
         Index(
-            "ix_budget_reservations_period",
+            "ix_budget_res_period",
             "budget_profile_id",
             "period_start",
             "period_end",

@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING, Optional
 from uuid import UUID
 
 from sqlalchemy import (
-    Computed,
     DateTime,
     ForeignKey,
     Index,
@@ -52,13 +51,9 @@ class ProviderRestaurant(Base, UUIDMixin, TimestampMixin):
         DateTime(timezone=True), default=datetime.now, nullable=False
     )
     expires_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        Computed(
-            "fetched_at + cache_ttl_seconds * INTERVAL '1 second'", persisted=True
-        ),
-        nullable=False,
+        DateTime(timezone=True), nullable=False
     )
-    is_demo: Mapped[bool] = mapped_column(default=False, nullable=False)
+    is_active: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     menu_items: Mapped[list["ProviderMenuItem"]] = relationship(
         back_populates="restaurant", cascade="all, delete-orphan"
@@ -71,9 +66,9 @@ class ProviderRestaurant(Base, UUIDMixin, TimestampMixin):
             "provider", "provider_restaurant_id", name="uq_provider_restaurant"
         ),
         Index("ix_provider_restaurants_provider", "provider"),
-        Index("ix_provider_restaurants_expires_at", "expires_at"),
         Index("ix_provider_restaurants_area", "area"),
-        Index("ix_provider_restaurants_fetched_at", "fetched_at"),
+        Index("ix_provider_rest_expires", "expires_at"),
+        Index("ix_provider_rest_provider_fetched", "provider", "fetched_at"),
     )
 
 
@@ -115,13 +110,8 @@ class ProviderMenuItem(Base, UUIDMixin, TimestampMixin):
         DateTime(timezone=True), default=datetime.now, nullable=False
     )
     expires_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        Computed(
-            "fetched_at + cache_ttl_seconds * INTERVAL '1 second'", persisted=True
-        ),
-        nullable=False,
+        DateTime(timezone=True), nullable=False
     )
-    is_demo: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     restaurant: Mapped["ProviderRestaurant"] = relationship(back_populates="menu_items")
     cart_items: Mapped[list["CartItem"]] = relationship(
@@ -137,6 +127,6 @@ class ProviderMenuItem(Base, UUIDMixin, TimestampMixin):
         ),
         Index("ix_provider_menu_items_restaurant_id", "provider_restaurant_id"),
         Index("ix_provider_menu_items_category", "category"),
-        Index("ix_provider_menu_items_expires_at", "expires_at"),
-        Index("ix_provider_menu_items_fetched_at", "fetched_at"),
+        Index("ix_provider_menu_expires", "expires_at"),
+        Index("ix_provider_menu_rest_fetched", "provider_restaurant_id", "fetched_at"),
     )

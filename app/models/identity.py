@@ -14,7 +14,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import BYTEA, INET, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import BYTEA, INET, JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -110,7 +110,7 @@ class UserIdentity(Base, UUIDMixin, TimestampMixin):
     identity_hmac: Mapped[bytes] = mapped_column(BYTEA, nullable=False)
     hmac_key_version: Mapped[int] = mapped_column(default=1, nullable=False)
     verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    extra_data: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
     is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     user: Mapped["User"] = relationship(back_populates="identities")
@@ -162,7 +162,7 @@ class UserSession(Base, UUIDMixin, TimestampMixin):
     session_token_hash: Mapped[str] = mapped_column(
         String(255), unique=True, nullable=False
     )
-    device_info: Mapped[Optional[dict]] = mapped_column(JSON)
+    device_info: Mapped[Optional[dict]] = mapped_column(JSONB)
     ip_address: Mapped[Optional[str]] = mapped_column(INET)
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
@@ -180,9 +180,9 @@ class UserSession(Base, UUIDMixin, TimestampMixin):
             name="fk_user_session_identity",
         ),
         Index("ix_user_sessions_user_id", "user_id"),
-        Index("ix_user_sessions_token_hash", "session_token_hash", unique=True),
         Index("ix_user_sessions_expires_at", "expires_at"),
         Index("ix_user_sessions_identity_id", "identity_id"),
+        Index("ix_user_sessions_user_id_expires", "user_id", "expires_at"),
     )
 
 

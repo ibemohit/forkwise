@@ -103,6 +103,7 @@ class ProviderConnection(Base, UUIDMixin, TimestampMixin):
         Index("ix_provider_connections_provider", "provider"),
         Index("ix_provider_connections_status", "status"),
         Index("ix_provider_connections_oauth_client", "provider_oauth_client_id"),
+        Index("ix_provider_conn_user_provider", "user_id", "provider"),
     )
 
 
@@ -131,7 +132,6 @@ class OAuthCredentials(Base, UUIDMixin, TimestampMixin):
     )
 
     __table_args__ = (
-        Index("ix_oauth_credentials_connection_id", "connection_id", unique=True),
         Index("ix_oauth_credentials_expires_at", "expires_at"),
         Index("ix_oauth_credentials_key_version", "encryption_key_version"),
     )
@@ -163,7 +163,6 @@ class OAuthFlowState(Base, UUIDMixin, TimestampMixin):
 
     __table_args__ = (
         Index("ix_oauth_flow_state_connection_id", "connection_id"),
-        Index("ix_oauth_flow_state_state", "state", unique=True),
         Index("ix_oauth_flow_state_expires_at", "expires_at"),
         Index("ix_oauth_flow_state_consumed", "consumed_at"),
     )
