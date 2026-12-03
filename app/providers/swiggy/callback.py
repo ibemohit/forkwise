@@ -52,21 +52,44 @@ class OAuthCallbackListener:
                 "redirect_uri must include an explicit port so it can be "
                 "registered exactly and bound locally"
             )
+        if not 1 <= port <= 65535:
+            raise ValueError(
+                "redirect_uri must use an explicit port in the range 1-65535"
+            )
         self._path = parsed.path or "/"
         self._port = port
         self._timeout = timeout
         self._result: AuthorizationCodeResult | None = None
         self._captured = asyncio.Event()
+        self._bound = asyncio.Event()
+        self._startup_error: BaseException | None = None
         self._served = False
         self._server: asyncio.AbstractServer | None = None
         self._handlers: set[asyncio.Task] = set()
 
+    async def wait_ready(self) -> None:
+        """Wait until the listening socket is bound and accepting.
+
+        Re-raises any startup failure (for example, a port already in use) so
+        the OAuth flow fails fast instead of waiting forever.
+        """
+
+        await self._bound.wait()
+        if self._startup_error is not None:
+            raise self._startup_error
+
     async def run(self) -> AuthorizationCodeResult:
         """Bind the listener, wait for one valid callback, then clean up."""
 
-        self._server = await asyncio.start_server(
-            self._handle_client, _LOOPBACK_HOST, self._port
-        )
+        try:
+            self._server = await asyncio.start_server(
+                self._handle_client, _LOOPBACK_HOST, self._port
+            )
+        except BaseException as exc:
+            self._startup_error = exc
+            self._bound.set()
+            raise
+        self._bound.set()
         try:
             await asyncio.wait_for(self._captured.wait(), timeout=self._timeout)
         except TimeoutError as exc:
@@ -89,11 +112,17 @@ class OAuthCallbackListener:
             with contextlib.suppress(ConnectionError, OSError):
                 await self._respond(writer, "400 Bad Request")
         finally:
-            writer.close()
-            with contextlib.suppress(ConnectionError, OSError):
-                await writer.wait_closed()
-            if task is not None:
-                self._handlers.discard(task)
+            try:
+                writer.close()
+                try:
+                    with contextlib.suppress(ConnectionError, OSError):
+                        await writer.wait_closed()
+                finally:
+                    if task is not None:
+                        self._handlers.discard(task)
+            finally:
+                if task is not None:
+                    self._handlers.discard(task)
 
     async def _process(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter

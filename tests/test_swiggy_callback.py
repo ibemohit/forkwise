@@ -233,6 +233,91 @@ def test_userinfo_rejected() -> None:
         OAuthCallbackListener("http://user:pass@127.0.0.1:8765/callback")
 
 
+def test_port_zero_rejected() -> None:
+    with pytest.raises(ValueError):
+        OAuthCallbackListener("http://127.0.0.1:0/callback")
+
+
+def test_valid_port_1_accepted() -> None:
+    listener = OAuthCallbackListener("http://127.0.0.1:1/callback")
+    assert listener._port == 1
+
+
+def test_valid_port_8765_accepted() -> None:
+    listener = OAuthCallbackListener("http://127.0.0.1:8765/callback")
+    assert listener._port == 8765
+
+
+def test_valid_port_65535_accepted() -> None:
+    listener = OAuthCallbackListener("http://127.0.0.1:65535/callback")
+    assert listener._port == 65535
+
+
+def test_port_65536_rejected() -> None:
+    with pytest.raises(ValueError):
+        OAuthCallbackListener("http://127.0.0.1:65536/callback")
+
+
+def test_non_numeric_port_rejected() -> None:
+    with pytest.raises(ValueError):
+        OAuthCallbackListener("http://127.0.0.1:notaport/callback")
+
+
+def test_handler_wait_closed_blocked_cancelled() -> None:
+    port = _free_port()
+    listener = OAuthCallbackListener(_redirect_uri(port), timeout=TIMEOUT)
+
+    closed = False
+
+    class _BlockingWriter:
+        def close(self) -> None:
+            nonlocal closed
+            closed = True
+
+        async def wait_closed(self) -> None:
+            never = asyncio.Event()
+            await never.wait()
+
+    async def scenario() -> None:
+        task = asyncio.create_task(
+            listener._handle_client(_FakeReader(), _BlockingWriter())
+        )
+        await asyncio.sleep(0.05)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+
+    assert closed is True
+    assert listener._handlers == set()
+
+
+class _FakeReader:
+    async def readline(self) -> bytes:
+        return b""
+
+
+class _FakeWriter:
+    def close(self) -> None:
+        pass
+
+    async def wait_closed(self) -> None:
+        raise asyncio.CancelledError()
+
+
+def test_handler_removed_when_wait_closed_cancelled() -> None:
+    listener = OAuthCallbackListener(_redirect_uri(_free_port()))
+
+    async def scenario() -> None:
+        with pytest.raises(asyncio.CancelledError):
+            await listener._handle_client(_FakeReader(), _FakeWriter())
+
+    asyncio.run(scenario())
+
+    assert listener._handlers == set()
+
+
 def test_empty_code_rejected() -> None:
     port = _free_port()
     listener = OAuthCallbackListener(_redirect_uri(port), timeout=TIMEOUT)
