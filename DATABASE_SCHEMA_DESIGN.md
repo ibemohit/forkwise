@@ -1183,7 +1183,7 @@ DELETE FROM provider_restaurants WHERE expires_at < now() AND is_demo = false;
 ### Migration 002: Provider OAuth Clients & Connections
 ```python
 # 002_provider_oauth_clients.py
-- provider_oauth_clients
+-provider_oauth_clients
 ```
 
 ### Migration 003: Provider Connections, Addresses & OAuth

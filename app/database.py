@@ -1,6 +1,5 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Optional
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
@@ -12,11 +11,11 @@ from sqlalchemy.ext.asyncio import (
 
 from app.config import settings
 
-_engine: Optional[AsyncEngine] = None
-_session_factory: Optional[async_sessionmaker[AsyncSession]] = None
+_engine: AsyncEngine | None = None
+_session_factory: async_sessionmaker[AsyncSession] | None = None
 
 
-def create_engine(url: Optional[str] = None) -> AsyncEngine:
+def create_engine(url: str | None = None) -> AsyncEngine:
     """Create a new async engine. Pooled; never one connection per request."""
 
     return create_async_engine(

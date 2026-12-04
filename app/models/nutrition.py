@@ -12,7 +12,8 @@ from sqlalchemy import (
     String,
     Text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -30,22 +31,22 @@ class NutritionProfile(Base, UUIDMixin, TimestampMixin):
         unique=True,
         nullable=False,
     )
-    age: Mapped[Optional[int]] = mapped_column(Integer)
-    sex: Mapped[Optional[str]] = mapped_column(String(20))
-    height_cm: Mapped[Optional[str]] = mapped_column(Numeric(5, 2))
-    weight_kg: Mapped[Optional[str]] = mapped_column(Numeric(5, 2))
-    activity_level: Mapped[Optional[str]] = mapped_column(String(30))
-    goal: Mapped[Optional[str]] = mapped_column(String(30))
-    target_calories: Mapped[Optional[int]] = mapped_column(Integer)
-    target_protein_g: Mapped[Optional[int]] = mapped_column(Integer)
-    target_carbs_g: Mapped[Optional[int]] = mapped_column(Integer)
-    target_fat_g: Mapped[Optional[int]] = mapped_column(Integer)
-    target_fiber_g: Mapped[Optional[int]] = mapped_column(Integer)
-    target_sodium_mg: Mapped[Optional[int]] = mapped_column(Integer)
-    target_sugar_g: Mapped[Optional[int]] = mapped_column(Integer)
+    age: Mapped[int | None] = mapped_column(Integer)
+    sex: Mapped[str | None] = mapped_column(String(20))
+    height_cm: Mapped[str | None] = mapped_column(Numeric(5, 2))
+    weight_kg: Mapped[str | None] = mapped_column(Numeric(5, 2))
+    activity_level: Mapped[str | None] = mapped_column(String(30))
+    goal: Mapped[str | None] = mapped_column(String(30))
+    target_calories: Mapped[int | None] = mapped_column(Integer)
+    target_protein_g: Mapped[int | None] = mapped_column(Integer)
+    target_carbs_g: Mapped[int | None] = mapped_column(Integer)
+    target_fat_g: Mapped[int | None] = mapped_column(Integer)
+    target_fiber_g: Mapped[int | None] = mapped_column(Integer)
+    target_sodium_mg: Mapped[int | None] = mapped_column(Integer)
+    target_sugar_g: Mapped[int | None] = mapped_column(Integer)
     home_food_pct: Mapped[int] = mapped_column(Integer, default=50, nullable=False)
     is_confirmed: Mapped[bool] = mapped_column(default=False, nullable=False)
-    calculated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    calculated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped["User"] = relationship(back_populates="nutrition_profile")
     logs: Mapped[list["NutritionLog"]] = relationship(
@@ -76,22 +77,22 @@ class NutritionLog(Base, UUIDMixin, TimestampMixin):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )
-    order_id: Mapped[Optional[UUID]] = mapped_column(
+    order_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="SET NULL")
     )
     logged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     source: Mapped[str] = mapped_column(String(20), nullable=False)
-    estimate_source: Mapped[Optional[str]] = mapped_column(String(50))
-    estimate_confidence: Mapped[Optional[str]] = mapped_column(String(20))
-    calories: Mapped[Optional[int]] = mapped_column(Integer)
-    protein_g: Mapped[Optional[str]] = mapped_column(Numeric(5, 2))
-    carbs_g: Mapped[Optional[str]] = mapped_column(Numeric(5, 2))
-    fat_g: Mapped[Optional[str]] = mapped_column(Numeric(5, 2))
-    fiber_g: Mapped[Optional[str]] = mapped_column(Numeric(5, 2))
-    sodium_mg: Mapped[Optional[int]] = mapped_column(Integer)
-    sugar_g: Mapped[Optional[str]] = mapped_column(Numeric(5, 2))
-    meal_type: Mapped[Optional[str]] = mapped_column(String(20))
-    notes: Mapped[Optional[str]] = mapped_column(Text)
+    estimate_source: Mapped[str | None] = mapped_column(String(50))
+    estimate_confidence: Mapped[str | None] = mapped_column(String(20))
+    calories: Mapped[int | None] = mapped_column(Integer)
+    protein_g: Mapped[str | None] = mapped_column(Numeric(5, 2))
+    carbs_g: Mapped[str | None] = mapped_column(Numeric(5, 2))
+    fat_g: Mapped[str | None] = mapped_column(Numeric(5, 2))
+    fiber_g: Mapped[str | None] = mapped_column(Numeric(5, 2))
+    sodium_mg: Mapped[int | None] = mapped_column(Integer)
+    sugar_g: Mapped[str | None] = mapped_column(Numeric(5, 2))
+    meal_type: Mapped[str | None] = mapped_column(String(20))
+    notes: Mapped[str | None] = mapped_column(Text)
     is_estimate: Mapped[bool] = mapped_column(default=True, nullable=False)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
 

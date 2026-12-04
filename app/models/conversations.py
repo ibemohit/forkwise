@@ -11,15 +11,16 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
 
 if TYPE_CHECKING:
+    from app.models.analytics import AnalyticsEvent
     from app.models.identity import User, UserIdentity
     from app.models.provider_oauth import ProviderConnection
-    from app.models.analytics import AnalyticsEvent
 
 
 class ConversationStatus(str):
@@ -36,7 +37,7 @@ class Conversation(Base, UUIDMixin, TimestampMixin):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )
-    provider_connection_id: Mapped[Optional[UUID]] = mapped_column(
+    provider_connection_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("provider_connections.id", ondelete="SET NULL"),
     )
@@ -45,14 +46,14 @@ class Conversation(Base, UUIDMixin, TimestampMixin):
         ForeignKey("user_identities.id", ondelete="CASCADE"),
         nullable=False,
     )
-    title: Mapped[Optional[str]] = mapped_column(String(255))
+    title: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.now
     )
-    last_message_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    last_message_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped["User"] = relationship(back_populates="conversations")
     provider_connection: Mapped[Optional["ProviderConnection"]] = relationship()
@@ -99,15 +100,15 @@ class Message(Base, UUIDMixin, TimestampMixin):
         nullable=False,
     )
     role: Mapped[str] = mapped_column(String(20), nullable=False)
-    content_text: Mapped[Optional[str]] = mapped_column(Text)
-    content_json: Mapped[Optional[dict]] = mapped_column(JSONB)
-    intent_json: Mapped[Optional[dict]] = mapped_column(JSONB)
-    tool_calls: Mapped[Optional[dict]] = mapped_column(JSONB)
-    tool_results: Mapped[Optional[dict]] = mapped_column(JSONB)
-    tokens_input: Mapped[Optional[int]] = mapped_column()
-    tokens_output: Mapped[Optional[int]] = mapped_column()
-    model_name: Mapped[Optional[str]] = mapped_column(String(100))
-    latency_ms: Mapped[Optional[int]] = mapped_column()
+    content_text: Mapped[str | None] = mapped_column(Text)
+    content_json: Mapped[dict | None] = mapped_column(JSONB)
+    intent_json: Mapped[dict | None] = mapped_column(JSONB)
+    tool_calls: Mapped[dict | None] = mapped_column(JSONB)
+    tool_results: Mapped[dict | None] = mapped_column(JSONB)
+    tokens_input: Mapped[int | None] = mapped_column()
+    tokens_output: Mapped[int | None] = mapped_column()
+    model_name: Mapped[str | None] = mapped_column(String(100))
+    latency_ms: Mapped[int | None] = mapped_column()
 
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
 

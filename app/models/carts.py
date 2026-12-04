@@ -12,17 +12,18 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
 
 if TYPE_CHECKING:
-    from app.models.identity import User
     from app.models.addresses import UserAddress
-    from app.models.provider_oauth import ProviderConnection
-    from app.models.provider_catalog import ProviderRestaurant, ProviderMenuItem
+    from app.models.identity import User
     from app.models.orders import Order
+    from app.models.provider_catalog import ProviderMenuItem, ProviderRestaurant
+    from app.models.provider_oauth import ProviderConnection
 
 
 class CartStatus(str):
@@ -55,8 +56,8 @@ class Cart(Base, UUIDMixin, TimestampMixin):
         ForeignKey("user_addresses.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    provider_cart_id: Mapped[Optional[str]] = mapped_column(String(255))
-    provider_address_id: Mapped[Optional[str]] = mapped_column(String(255))
+    provider_cart_id: Mapped[str | None] = mapped_column(String(255))
+    provider_address_id: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
     subtotal: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
     tax: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
@@ -68,8 +69,8 @@ class Cart(Base, UUIDMixin, TimestampMixin):
     total: Mapped[str] = mapped_column(Numeric(12, 2), default="0", nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="INR", nullable=False)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
-    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    converted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    converted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped["User"] = relationship(back_populates="carts")
     provider_connection: Mapped["ProviderConnection"] = relationship(
@@ -117,7 +118,7 @@ class CartItem(Base, UUIDMixin, TimestampMixin):
         ForeignKey("carts.id", ondelete="CASCADE"),
         nullable=False,
     )
-    provider_menu_item_id: Mapped[Optional[UUID]] = mapped_column(
+    provider_menu_item_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("provider_menu_items.id", ondelete="SET NULL"),
     )
