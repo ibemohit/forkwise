@@ -7,14 +7,15 @@ from sqlalchemy import (
     Index,
     String,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
 
 if TYPE_CHECKING:
-    from app.models.identity import User, UserIdentity, UserSession
     from app.models.conversations import Conversation
+    from app.models.identity import User, UserIdentity, UserSession
 
 
 class AnalyticsEvent(Base, UUIDMixin, TimestampMixin):
@@ -25,19 +26,19 @@ class AnalyticsEvent(Base, UUIDMixin, TimestampMixin):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )
-    conversation_id: Mapped[Optional[UUID]] = mapped_column(
+    conversation_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("conversations.id", ondelete="SET NULL")
     )
-    identity_id: Mapped[Optional[UUID]] = mapped_column(
+    identity_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("user_identities.id", ondelete="SET NULL")
     )
-    session_id: Mapped[Optional[UUID]] = mapped_column(
+    session_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("user_sessions.id", ondelete="SET NULL")
     )
     event_type: Mapped[str] = mapped_column(String(50), nullable=False)
     event_name: Mapped[str] = mapped_column(String(100), nullable=False)
     properties: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
-    provider: Mapped[Optional[str]] = mapped_column(String(50))
+    provider: Mapped[str | None] = mapped_column(String(50))
 
     user: Mapped["User"] = relationship(back_populates="analytics_events")
     conversation: Mapped[Optional["Conversation"]] = relationship(

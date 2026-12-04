@@ -8,7 +8,8 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -26,20 +27,20 @@ class UserAddress(Base, UUIDMixin, TimestampMixin):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )
-    provider_connection_id: Mapped[Optional[UUID]] = mapped_column(
+    provider_connection_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("provider_connections.id", ondelete="SET NULL"),
     )
-    provider_address_id: Mapped[Optional[str]] = mapped_column(String(255))
+    provider_address_id: Mapped[str | None] = mapped_column(String(255))
     label: Mapped[str] = mapped_column(String(100), nullable=False)
     line1: Mapped[str] = mapped_column(String(255), nullable=False)
-    line2: Mapped[Optional[str]] = mapped_column(String(255))
+    line2: Mapped[str | None] = mapped_column(String(255))
     city: Mapped[str] = mapped_column(String(100), nullable=False)
-    state: Mapped[Optional[str]] = mapped_column(String(100))
+    state: Mapped[str | None] = mapped_column(String(100))
     postal_code: Mapped[str] = mapped_column(String(20), nullable=False)
     country: Mapped[str] = mapped_column(String(2), default="IN", nullable=False)
-    latitude: Mapped[Optional[str]] = mapped_column(String(20))
-    longitude: Mapped[Optional[str]] = mapped_column(String(20))
+    latitude: Mapped[str | None] = mapped_column(String(20))
+    longitude: Mapped[str | None] = mapped_column(String(20))
     is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)

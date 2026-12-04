@@ -10,8 +10,6 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 class Base(DeclarativeBase):
     """Base class for all SQLAlchemy models."""
 
-    pass
-
 
 class TimestampMixin:
     """Mixin for created_at and updated_at timestamps."""

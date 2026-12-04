@@ -10,14 +10,15 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import BYTEA, JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import BYTEA, JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
 
 if TYPE_CHECKING:
-    from app.models.identity import User
     from app.models.carts import Cart
+    from app.models.identity import User
     from app.models.orders import Order
 
 
@@ -27,7 +28,7 @@ class ProviderOAuthClient(Base, UUIDMixin, TimestampMixin):
     provider: Mapped[str] = mapped_column(String(50), nullable=False)
     environment: Mapped[str] = mapped_column(String(30), nullable=False)
     client_id: Mapped[str] = mapped_column(String(255), nullable=False)
-    client_secret_encrypted: Mapped[Optional[bytes]] = mapped_column(BYTEA)
+    client_secret_encrypted: Mapped[bytes | None] = mapped_column(BYTEA)
     redirect_configuration: Mapped[dict] = mapped_column(
         JSONB, default=dict, nullable=False
     )
@@ -67,15 +68,15 @@ class ProviderConnection(Base, UUIDMixin, TimestampMixin):
         ForeignKey("provider_oauth_clients.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    provider_user_id: Mapped[Optional[str]] = mapped_column(String(255))
-    provider_account_email: Mapped[Optional[str]] = mapped_column(String(255))
-    provider_account_phone: Mapped[Optional[str]] = mapped_column(String(50))
+    provider_user_id: Mapped[str | None] = mapped_column(String(255))
+    provider_account_email: Mapped[str | None] = mapped_column(String(255))
+    provider_account_phone: Mapped[str | None] = mapped_column(String(50))
     status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
     scopes: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
-    last_sync_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    last_error_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    last_error_message: Mapped[Optional[str]] = mapped_column(Text)
+    last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error_message: Mapped[str | None] = mapped_column(Text)
 
     user: Mapped["User"] = relationship(back_populates="provider_connections")
     oauth_client: Mapped["ProviderOAuthClient"] = relationship(
@@ -117,14 +118,14 @@ class OAuthCredentials(Base, UUIDMixin, TimestampMixin):
         nullable=False,
     )
     access_token_encrypted: Mapped[bytes] = mapped_column(BYTEA, nullable=False)
-    refresh_token_encrypted: Mapped[Optional[bytes]] = mapped_column(BYTEA)
+    refresh_token_encrypted: Mapped[bytes | None] = mapped_column(BYTEA)
     token_type: Mapped[str] = mapped_column(
         String(50), default="Bearer", nullable=False
     )
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
-    scope: Mapped[Optional[str]] = mapped_column(Text)
+    scope: Mapped[str | None] = mapped_column(Text)
     encryption_key_version: Mapped[int] = mapped_column(default=1, nullable=False)
 
     connection: Mapped["ProviderConnection"] = relationship(
@@ -146,13 +147,13 @@ class OAuthFlowState(Base, UUIDMixin, TimestampMixin):
         nullable=False,
     )
     state: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
-    pkce_verifier_encrypted: Mapped[Optional[bytes]] = mapped_column(BYTEA)
-    code_challenge: Mapped[Optional[str]] = mapped_column(String(255))
+    pkce_verifier_encrypted: Mapped[bytes | None] = mapped_column(BYTEA)
+    code_challenge: Mapped[str | None] = mapped_column(String(255))
     redirect_uri: Mapped[str] = mapped_column(String(500), nullable=False)
-    requested_scopes: Mapped[Optional[str]] = mapped_column(Text)
-    auth_code_encrypted: Mapped[Optional[bytes]] = mapped_column(BYTEA)
-    claim_token: Mapped[Optional[UUID]] = mapped_column(PG_UUID(as_uuid=True))
-    consumed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    requested_scopes: Mapped[str | None] = mapped_column(Text)
+    auth_code_encrypted: Mapped[bytes | None] = mapped_column(BYTEA)
+    claim_token: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )

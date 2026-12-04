@@ -3,33 +3,33 @@ import pytest
 pytest.importorskip("sqlalchemy")
 pytest.importorskip("asyncpg")
 
-from app.models import Base  # noqa: E402
-from app.models.identity import (  # noqa: E402
+from app.models import Base
+from app.models.addresses import UserAddress
+from app.models.analytics import AnalyticsEvent
+from app.models.budget import BudgetProfile, BudgetReservation, BudgetTransaction
+from app.models.carts import Cart, CartItem
+from app.models.conversations import Conversation, Message
+from app.models.identity import (
     User,
     UserIdentity,
-    UserSession,
     UserPreferences,
+    UserSession,
 )
-from app.models.addresses import UserAddress  # noqa: E402
-from app.models.provider_oauth import (  # noqa: E402
-    ProviderOAuthClient,
-    ProviderConnection,
-    OAuthCredentials,
-    OAuthFlowState,
-)
-from app.models.conversations import Conversation, Message  # noqa: E402
-from app.models.provider_catalog import ProviderRestaurant, ProviderMenuItem  # noqa: E402
-from app.models.carts import Cart, CartItem  # noqa: E402
-from app.models.orders import (  # noqa: E402
+from app.models.nutrition import NutritionLog, NutritionProfile
+from app.models.orders import (
     Order,
     OrderItem,
     OrderStatusHistory,
-    OrderSubmissionKey,
     OrderSubmissionAttempt,
+    OrderSubmissionKey,
 )
-from app.models.budget import BudgetProfile, BudgetTransaction, BudgetReservation  # noqa: E402
-from app.models.nutrition import NutritionProfile, NutritionLog  # noqa: E402
-from app.models.analytics import AnalyticsEvent  # noqa: E402
+from app.models.provider_catalog import ProviderMenuItem, ProviderRestaurant
+from app.models.provider_oauth import (
+    OAuthCredentials,
+    OAuthFlowState,
+    ProviderConnection,
+    ProviderOAuthClient,
+)
 
 
 def test_all_models_imported():
@@ -63,9 +63,9 @@ def test_all_models_imported():
         "analytics_events",
     }
     actual_tables = set(Base.metadata.tables.keys())
-    assert (
-        actual_tables == expected_tables
-    ), f"Expected {expected_tables}, got {actual_tables}"
+    assert actual_tables == expected_tables, (
+        f"Expected {expected_tables}, got {actual_tables}"
+    )
 
 
 def test_model_table_names():
@@ -99,21 +99,21 @@ def test_model_table_names():
         AnalyticsEvent: "analytics_events",
     }
     for model, expected_table in model_table_map.items():
-        assert (
-            model.__tablename__ == expected_table
-        ), f"{model.__name__} has table {model.__tablename__}, expected {expected_table}"
+        assert model.__tablename__ == expected_table, (
+            f"{model.__name__} has table {model.__tablename__}, expected {expected_table}"
+        )
 
 
 def test_primary_keys():
     """Test that all tables have primary keys."""
     for table_name, table in Base.metadata.tables.items():
         pk_columns = [col.name for col in table.primary_key.columns]
-        assert (
-            len(pk_columns) == 1
-        ), f"Table {table_name} should have single-column PK, got {pk_columns}"
-        assert (
-            pk_columns[0] == "id"
-        ), f"Table {table_name} PK should be 'id', got {pk_columns[0]}"
+        assert len(pk_columns) == 1, (
+            f"Table {table_name} should have single-column PK, got {pk_columns}"
+        )
+        assert pk_columns[0] == "id", (
+            f"Table {table_name} PK should be 'id', got {pk_columns[0]}"
+        )
 
 
 def test_user_identity_composite_fk_parent():
@@ -180,9 +180,9 @@ def test_order_submission_keys_unique():
         for c in table.constraints
         if hasattr(c, "columns")
     )
-    assert (
-        has_order_idem_unique
-    ), "order_submission_keys missing UNIQUE(order_id, idempotency_key)"
+    assert has_order_idem_unique, (
+        "order_submission_keys missing UNIQUE(order_id, idempotency_key)"
+    )
 
 
 def test_budget_profile_partial_unique():
@@ -195,9 +195,9 @@ def test_budget_profile_partial_unique():
         if idx.unique
         and idx.dialect_options.get("postgresql", {}).get("where") is not None
     ]
-    assert (
-        len(partial_unique_indexes) >= 1
-    ), "budget_profiles missing partial unique index"
+    assert len(partial_unique_indexes) >= 1, (
+        "budget_profiles missing partial unique index"
+    )
 
 
 def test_orders_partial_unique():
@@ -224,9 +224,9 @@ def test_budget_transactions_check_constraint():
     )
     # Just verify the table has check constraints
     assert len(check_constraints) >= 2, "budget_transactions missing check constraints"
-    assert (
-        has_txn_check
-    ), "budget_transactions missing ck_budget_txn_type_direction constraint"
+    assert has_txn_check, (
+        "budget_transactions missing ck_budget_txn_type_direction constraint"
+    )
 
 
 def test_user_identity_hmac_unique():
@@ -238,7 +238,9 @@ def test_user_identity_hmac_unique():
         for c in table.constraints
         if hasattr(c, "columns")
     )
-    assert has_hmac_unique, "user_identities missing UNIQUE(identity_provider, identity_hmac, hmac_key_version)"
+    assert has_hmac_unique, (
+        "user_identities missing UNIQUE(identity_provider, identity_hmac, hmac_key_version)"
+    )
 
 
 def test_user_identity_type_provider_unique():
@@ -249,9 +251,9 @@ def test_user_identity_type_provider_unique():
         for c in table.constraints
         if hasattr(c, "columns")
     )
-    assert (
-        has_type_provider_unique
-    ), "user_identities missing UNIQUE(user_id, identity_type, identity_provider)"
+    assert has_type_provider_unique, (
+        "user_identities missing UNIQUE(user_id, identity_type, identity_provider)"
+    )
 
 
 def test_provider_connection_user_provider_unique():
@@ -262,9 +264,9 @@ def test_provider_connection_user_provider_unique():
         for c in table.constraints
         if hasattr(c, "columns")
     )
-    assert (
-        has_user_provider_unique
-    ), "provider_connections missing UNIQUE(user_id, provider)"
+    assert has_user_provider_unique, (
+        "provider_connections missing UNIQUE(user_id, provider)"
+    )
 
 
 def test_oauth_flow_state_unique_state():
@@ -286,35 +288,35 @@ def test_provider_oauth_client_env_unique():
         for c in table.constraints
         if hasattr(c, "columns")
     )
-    assert (
-        has_env_unique
-    ), "provider_oauth_clients missing UNIQUE(provider, environment)"
+    assert has_env_unique, (
+        "provider_oauth_clients missing UNIQUE(provider, environment)"
+    )
 
 
 def test_user_preferences_nutrition_consent():
     """Test that user_preferences has nutrition consent fields."""
     table = Base.metadata.tables["user_preferences"]
-    assert (
-        "nutrition_tracking_enabled" in table.columns
-    ), "user_preferences missing nutrition_tracking_enabled"
-    assert (
-        "nutrition_consent_at" in table.columns
-    ), "user_preferences missing nutrition_consent_at"
-    assert (
-        table.columns["nutrition_tracking_enabled"].default is not None
-    ), "nutrition_tracking_enabled missing default"
-    assert (
-        table.columns["nutrition_tracking_enabled"].default.arg is False
-    ), "nutrition_tracking_enabled default should be False"
+    assert "nutrition_tracking_enabled" in table.columns, (
+        "user_preferences missing nutrition_tracking_enabled"
+    )
+    assert "nutrition_consent_at" in table.columns, (
+        "user_preferences missing nutrition_consent_at"
+    )
+    assert table.columns["nutrition_tracking_enabled"].default is not None, (
+        "nutrition_tracking_enabled missing default"
+    )
+    assert table.columns["nutrition_tracking_enabled"].default.arg is False, (
+        "nutrition_tracking_enabled default should be False"
+    )
 
 
 def test_provider_restaurants_expires_generated():
     """Test that provider_restaurants has expires_at as generated column."""
     table = Base.metadata.tables["provider_restaurants"]
     assert "expires_at" in table.columns, "provider_restaurants missing expires_at"
-    assert (
-        "cache_ttl_seconds" in table.columns
-    ), "provider_restaurants missing cache_ttl_seconds"
+    assert "cache_ttl_seconds" in table.columns, (
+        "provider_restaurants missing cache_ttl_seconds"
+    )
     assert "fetched_at" in table.columns, "provider_restaurants missing fetched_at"
 
 
@@ -322,9 +324,9 @@ def test_provider_menu_items_expires_generated():
     """Test that provider_menu_items has expires_at as generated column."""
     table = Base.metadata.tables["provider_menu_items"]
     assert "expires_at" in table.columns, "provider_menu_items missing expires_at"
-    assert (
-        "cache_ttl_seconds" in table.columns
-    ), "provider_menu_items missing cache_ttl_seconds"
+    assert "cache_ttl_seconds" in table.columns, (
+        "provider_menu_items missing cache_ttl_seconds"
+    )
     assert "fetched_at" in table.columns, "provider_menu_items missing fetched_at"
 
 
@@ -333,7 +335,7 @@ def test_orders_cart_unique():
     table = Base.metadata.tables["orders"]
     has_cart_unique = any(
         idx.unique
-        and "cart_id" in idx.columns.keys()
+        and "cart_id" in idx.columns
         and idx.dialect_options.get("postgresql", {}).get("where") is not None
         for idx in table.indexes
     )
@@ -349,26 +351,26 @@ def test_provider_restaurants_no_fk_to_provider_connections():
         for fk in table.foreign_keys
         if fk.column.table.name == "provider_connections"
     ]
-    assert (
-        len(provider_conn_fks) == 0
-    ), "provider_restaurants should not have FK to provider_connections"
+    assert len(provider_conn_fks) == 0, (
+        "provider_restaurants should not have FK to provider_connections"
+    )
 
 
 def test_oauth_credentials_no_client_id_secret():
     """Test that oauth_credentials only has user-level tokens, not client_id/secret."""
     table = Base.metadata.tables["oauth_credentials"]
-    assert (
-        "client_id" not in table.columns
-    ), "oauth_credentials should not have client_id"
-    assert (
-        "client_secret" not in table.columns
-    ), "oauth_credentials should not have client_secret"
-    assert (
-        "access_token_encrypted" in table.columns
-    ), "oauth_credentials missing access_token_encrypted"
-    assert (
-        "refresh_token_encrypted" in table.columns
-    ), "oauth_credentials missing refresh_token_encrypted"
+    assert "client_id" not in table.columns, (
+        "oauth_credentials should not have client_id"
+    )
+    assert "client_secret" not in table.columns, (
+        "oauth_credentials should not have client_secret"
+    )
+    assert "access_token_encrypted" in table.columns, (
+        "oauth_credentials missing access_token_encrypted"
+    )
+    assert "refresh_token_encrypted" in table.columns, (
+        "oauth_credentials missing refresh_token_encrypted"
+    )
 
 
 def test_monetary_columns_use_numeric():
@@ -416,9 +418,9 @@ def test_monetary_columns_use_numeric():
         table = Base.metadata.tables[table_name]
         col = table.columns[col_name]
         assert isinstance(col.type, Numeric), f"{key} should be Numeric, got {col.type}"
-        assert (
-            col.type.precision == expected[0] and col.type.scale == expected[1]
-        ), f"{key} should be Numeric{expected}, got Numeric({col.type.precision}, {col.type.scale})"
+        assert col.type.precision == expected[0] and col.type.scale == expected[1], (
+            f"{key} should be Numeric{expected}, got Numeric({col.type.precision}, {col.type.scale})"
+        )
 
 
 def test_migration_fk_dependency_order():
@@ -470,9 +472,9 @@ def test_migration_fk_dependency_order():
             # Allow self-references and same-migration references
             if target_migration != current_migration:
                 # Target must be created in earlier migration
-                assert (
-                    int(target_migration) < int(current_migration)
-                ), f"{table_name} (migration {current_migration}) has FK to {target_table} (migration {target_migration}) which is created later"
+                assert int(target_migration) < int(current_migration), (
+                    f"{table_name} (migration {current_migration}) has FK to {target_table} (migration {target_migration}) which is created later"
+                )
 
 
 def test_order_submission_keys_circular_fk_deferred():
@@ -493,9 +495,9 @@ def test_order_submission_keys_circular_fk_deferred():
             fk_to_attempts = fk
             break
 
-    assert (
-        fk_to_attempts is not None
-    ), "order_submission_keys missing FK to order_submission_attempts.id"
+    assert fk_to_attempts is not None, (
+        "order_submission_keys missing FK to order_submission_attempts.id"
+    )
     assert fk_to_attempts.deferrable is True, "FK should be DEFERRABLE"
     assert fk_to_attempts.initially == "DEFERRED", "FK should be INITIALLY DEFERRED"
     assert fk_to_attempts.ondelete == "SET NULL", "FK should have ON DELETE SET NULL"

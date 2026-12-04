@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import (
@@ -12,7 +12,8 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -35,14 +36,14 @@ class ProviderRestaurant(Base, UUIDMixin, TimestampMixin):
     provider: Mapped[str] = mapped_column(String(50), nullable=False)
     provider_restaurant_id: Mapped[str] = mapped_column(String(255), nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    area: Mapped[Optional[str]] = mapped_column(String(255))
-    city: Mapped[Optional[str]] = mapped_column(String(100))
+    area: Mapped[str | None] = mapped_column(String(255))
+    city: Mapped[str | None] = mapped_column(String(100))
     cuisine_types: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
-    status: Mapped[Optional[str]] = mapped_column(String(20))
-    rating: Mapped[Optional[str]] = mapped_column(String(10))
-    image_url: Mapped[Optional[str]] = mapped_column(Text)
-    latitude: Mapped[Optional[str]] = mapped_column(String(20))
-    longitude: Mapped[Optional[str]] = mapped_column(String(20))
+    status: Mapped[str | None] = mapped_column(String(20))
+    rating: Mapped[str | None] = mapped_column(String(10))
+    image_url: Mapped[str | None] = mapped_column(Text)
+    latitude: Mapped[str | None] = mapped_column(String(20))
+    longitude: Mapped[str | None] = mapped_column(String(20))
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
     cache_ttl_seconds: Mapped[int] = mapped_column(
         Integer, default=86400, nullable=False
@@ -88,8 +89,8 @@ class ProviderMenuItem(Base, UUIDMixin, TimestampMixin):
     )
     provider_item_id: Mapped[str] = mapped_column(String(255), nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    description: Mapped[Optional[str]] = mapped_column(Text)
-    category: Mapped[Optional[str]] = mapped_column(String(100))
+    description: Mapped[str | None] = mapped_column(Text)
+    category: Mapped[str | None] = mapped_column(String(100))
     price: Mapped[str] = mapped_column(Numeric(12, 2), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="INR", nullable=False)
     is_vegetarian: Mapped[bool] = mapped_column(default=False, nullable=False)
@@ -100,8 +101,8 @@ class ProviderMenuItem(Base, UUIDMixin, TimestampMixin):
     availability: Mapped[str] = mapped_column(
         String(20), default="available", nullable=False
     )
-    image_url: Mapped[Optional[str]] = mapped_column(Text)
-    nutrition_info: Mapped[Optional[dict]] = mapped_column(JSONB)
+    image_url: Mapped[str | None] = mapped_column(Text)
+    nutrition_info: Mapped[dict | None] = mapped_column(JSONB)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
     cache_ttl_seconds: Mapped[int] = mapped_column(
         Integer, default=86400, nullable=False

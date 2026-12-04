@@ -11,7 +11,8 @@ from sqlalchemy import (
     Numeric,
     String,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -46,7 +47,7 @@ class BudgetProfile(Base, UUIDMixin, TimestampMixin):
     rollover_unused: Mapped[bool] = mapped_column(default=False, nullable=False)
     reservation_ttl_minutes: Mapped[int] = mapped_column(default=15, nullable=False)
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
-    end_date: Mapped[Optional[date]] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
 
     user: Mapped["User"] = relationship(back_populates="budget_profiles")
@@ -96,14 +97,14 @@ class BudgetTransaction(Base, UUIDMixin, TimestampMixin):
         ForeignKey("budget_profiles.id", ondelete="CASCADE"),
         nullable=False,
     )
-    order_id: Mapped[Optional[UUID]] = mapped_column(
+    order_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="SET NULL")
     )
-    reservation_id: Mapped[Optional[UUID]] = mapped_column(
+    reservation_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("budget_reservations.id", ondelete="SET NULL"),
     )
-    refund_event_id: Mapped[Optional[UUID]] = mapped_column(
+    refund_event_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(
             as_uuid=True
         )  # ForeignKey("refund_events.id", ondelete="SET NULL") -- future table
@@ -112,7 +113,7 @@ class BudgetTransaction(Base, UUIDMixin, TimestampMixin):
     direction: Mapped[str] = mapped_column(String(10), nullable=False)
     amount: Mapped[str] = mapped_column(Numeric(12, 2), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="INR", nullable=False)
-    description: Mapped[Optional[str]] = mapped_column(String(255))
+    description: Mapped[str | None] = mapped_column(String(255))
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
     period_end: Mapped[date] = mapped_column(Date, nullable=False)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
@@ -175,7 +176,7 @@ class BudgetReservation(Base, UUIDMixin, TimestampMixin):
         ForeignKey("budget_profiles.id", ondelete="CASCADE"),
         nullable=False,
     )
-    order_id: Mapped[Optional[UUID]] = mapped_column(
+    order_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="SET NULL")
     )
     amount: Mapped[str] = mapped_column(Numeric(12, 2), nullable=False)
@@ -187,8 +188,8 @@ class BudgetReservation(Base, UUIDMixin, TimestampMixin):
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
     period_end: Mapped[date] = mapped_column(Date, nullable=False)
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
-    consumed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    released_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     profile: Mapped["BudgetProfile"] = relationship(back_populates="reservations")
     order: Mapped[Optional["Order"]] = relationship(back_populates="budget_reservation")

@@ -7,8 +7,8 @@ import pytest
 pytest.importorskip("sqlalchemy")
 pytest.importorskip("asyncpg")
 
-from app.config import settings  # noqa: E402
-from app.database import (  # noqa: E402
+from app.config import settings
+from app.database import (
     check_connection,
     create_engine,
     dispose_db,

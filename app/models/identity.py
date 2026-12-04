@@ -14,20 +14,21 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import BYTEA, INET, JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import BYTEA, INET, JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
 
 if TYPE_CHECKING:
     from app.models.addresses import UserAddress
-    from app.models.conversations import Conversation
-    from app.models.provider_oauth import ProviderConnection
-    from app.models.budget import BudgetProfile, BudgetReservation
-    from app.models.nutrition import NutritionProfile
     from app.models.analytics import AnalyticsEvent
+    from app.models.budget import BudgetProfile, BudgetReservation
     from app.models.carts import Cart
+    from app.models.conversations import Conversation
+    from app.models.nutrition import NutritionProfile
     from app.models.orders import Order
+    from app.models.provider_oauth import ProviderConnection
 
 
 class IdentityType(str, enum.Enum):
@@ -50,8 +51,8 @@ class IdentityProvider(str, enum.Enum):
 class User(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "users"
 
-    display_name: Mapped[Optional[str]] = mapped_column(String(100))
-    avatar_url: Mapped[Optional[str]] = mapped_column(Text)
+    display_name: Mapped[str | None] = mapped_column(String(100))
+    avatar_url: Mapped[str | None] = mapped_column(Text)
     timezone: Mapped[str] = mapped_column(String(50), default="UTC", nullable=False)
     locale: Mapped[str] = mapped_column(String(10), default="en", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
@@ -109,7 +110,7 @@ class UserIdentity(Base, UUIDMixin, TimestampMixin):
     external_subject_encrypted: Mapped[bytes] = mapped_column(BYTEA, nullable=False)
     identity_hmac: Mapped[bytes] = mapped_column(BYTEA, nullable=False)
     hmac_key_version: Mapped[int] = mapped_column(default=1, nullable=False)
-    verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     extra_data: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
     is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
@@ -162,12 +163,12 @@ class UserSession(Base, UUIDMixin, TimestampMixin):
     session_token_hash: Mapped[str] = mapped_column(
         String(255), unique=True, nullable=False
     )
-    device_info: Mapped[Optional[dict]] = mapped_column(JSONB)
-    ip_address: Mapped[Optional[str]] = mapped_column(INET)
+    device_info: Mapped[dict | None] = mapped_column(JSONB)
+    ip_address: Mapped[str | None] = mapped_column(INET)
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
-    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped["User"] = relationship(back_populates="sessions")
     identity: Mapped["UserIdentity"] = relationship(back_populates="sessions")
@@ -215,7 +216,7 @@ class UserPreferences(Base, UUIDMixin, TimestampMixin):
     nutrition_tracking_enabled: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False
     )
-    nutrition_consent_at: Mapped[Optional[datetime]] = mapped_column(
+    nutrition_consent_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )
 
