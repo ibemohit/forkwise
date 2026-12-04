@@ -46,28 +46,46 @@ def test_check_connection_returns_false_on_bad_host(monkeypatch) -> None:
 
 def test_live_connection() -> None:
     require_db = os.getenv("REQUIRE_DB") == "1"
-    if not os.getenv("DATABASE_URL"):
+    url = os.getenv("TEST_DATABASE_URL")
+    if not url:
         if require_db:
-            pytest.fail("REQUIRE_DB=1 but DATABASE_URL is not set")
-        pytest.skip("DATABASE_URL not set; skipping live connectivity check")
-    assert asyncio.run(check_connection()) is True
+            pytest.fail("REQUIRE_DB=1 but TEST_DATABASE_URL is not set")
+        pytest.skip("TEST_DATABASE_URL not set; skipping live connectivity check")
+    db_name = url.rsplit("/", 1)[-1].split("?")[0]
+    if not db_name.endswith("_test"):
+        pytest.fail(f"Database name '{db_name}' does not end in '_test'")
+    settings.database_url = url
+    asyncio.run(dispose_db())
+    try:
+        assert asyncio.run(check_connection()) is True
+    finally:
+        asyncio.run(dispose_db())
 
 
 def test_schema_drift_zero() -> None:
     """Verify alembic upgrade head produces zero schema drift vs ORM models."""
     require_db = os.getenv("REQUIRE_DB") == "1"
-    database_url = os.getenv("DATABASE_URL")
+    database_url = os.getenv("TEST_DATABASE_URL")
     if not database_url:
         if require_db:
-            pytest.fail("REQUIRE_DB=1 but DATABASE_URL is not set")
-        pytest.skip("DATABASE_URL not set; skipping schema drift check")
+            pytest.fail("REQUIRE_DB=1 but TEST_DATABASE_URL is not set")
+        pytest.skip("TEST_DATABASE_URL not set; skipping schema drift check")
+
+    db_name = database_url.rsplit("/", 1)[-1].split("?")[0]
+    if not db_name.endswith("_test"):
+        pytest.fail(f"Database name '{db_name}' does not end in '_test'")
 
     import subprocess
 
-    env = {**os.environ, "DATABASE_URL": database_url}
+    env = {
+        **os.environ,
+        "DATABASE_URL": database_url,
+        "TEST_DATABASE_URL": database_url,
+    }
 
     result = subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "head"],
+        check=False,
         capture_output=True,
         text=True,
         env=env,
@@ -77,6 +95,7 @@ def test_schema_drift_zero() -> None:
 
     result = subprocess.run(
         [sys.executable, "-m", "alembic", "check"],
+        check=False,
         capture_output=True,
         text=True,
         env=env,
