@@ -16,4 +16,6 @@ __pycache__/
 .ruff_cache/
 
 # OS
-.DS_Store
+.DS_Storedocs/swiggy_tools.json
+
+docs/swiggy_tools.json

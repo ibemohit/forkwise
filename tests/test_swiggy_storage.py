@@ -233,3 +233,27 @@ def test_token_file_permissions(tmp_path) -> None:
     assert mode == 0o600, f"Expected 0600, got {oct(mode)}"
     dir_mode = stat.S_IMODE(tmp_path.stat().st_mode)
     assert dir_mode == 0o700, f"Expected 0700, got {oct(dir_mode)}"
+
+
+def test_swiggy_settings_from_env() -> None:
+    import os
+
+    os.environ["SWIGGY_MCP_URL"] = "https://example.com/mcp"
+    os.environ["SWIGGY_REDIRECT_URI"] = "http://127.0.0.1:9999/cb"
+    os.environ["SWIGGY_ENVIRONMENT"] = "staging"
+    os.environ["SWIGGY_SCOPE"] = "mcp:tools"
+    from app.providers.swiggy.config import SwiggySettings
+
+    s = SwiggySettings.from_env()
+    assert s.mcp_url == "https://example.com/mcp"
+    assert s.redirect_uri == "http://127.0.0.1:9999/cb"
+    assert s.environment == "staging"
+    assert s.scope == "mcp:tools"
+    # cleanup
+    for k in (
+        "SWIGGY_MCP_URL",
+        "SWIGGY_REDIRECT_URI",
+        "SWIGGY_ENVIRONMENT",
+        "SWIGGY_SCOPE",
+    ):
+        os.environ.pop(k, None)
