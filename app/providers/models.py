@@ -2,11 +2,23 @@ from decimal import Decimal
 from enum import Enum
 from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, TypeAdapter
+
+from app.providers.errors import InvalidProviderId
 
 Money = Decimal
 
 AddressId = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
+
+_address_id_adapter = TypeAdapter(AddressId)
+
+
+def validate_address_id(value: str) -> str:
+    """Validate an address ID, raising InvalidProviderId on failure."""
+    try:
+        return _address_id_adapter.validate_python(value)
+    except Exception as exc:
+        raise InvalidProviderId(f"Invalid address ID: {value!r}") from exc
 
 
 class RestaurantStatus(str, Enum):
@@ -46,7 +58,12 @@ class AddressPage(BaseModel):
     resolution_source: str | None = None
 
     def requires_address_confirmation(self) -> bool:
-        return self.total > 1 and self.resolution_source == "ranked_saved_address"
+        if self.total <= 1:
+            return False
+        return self.resolution_source not in (
+            "explicit_user_address",
+            "user_selected_address",
+        )
 
 
 class Restaurant(BaseModel):

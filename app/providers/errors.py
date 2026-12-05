@@ -24,3 +24,7 @@ class MinimumOrderNotMet(ProviderError):
 
 class CartLimitExceeded(ProviderError):
     pass
+
+
+class InvalidProviderId(ProviderError):
+    pass

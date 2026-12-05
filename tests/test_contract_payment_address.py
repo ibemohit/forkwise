@@ -1,12 +1,14 @@
 import pytest
 from pydantic import ValidationError
 
+from app.providers.errors import InvalidProviderId
 from app.providers.models import (
     Address,
     AddressPage,
     Cart,
     Order,
     OrderStatus,
+    validate_address_id,
 )
 
 
@@ -96,6 +98,50 @@ def test_address_page_no_confirmation_selected() -> None:
         resolution_source="user_selected_address",
     )
     assert page.requires_address_confirmation() is False
+
+
+def test_address_page_confirmation_none() -> None:
+    page = AddressPage(addresses=[], total=2, resolution_source=None)
+    assert page.requires_address_confirmation() is True
+
+
+def test_address_page_confirmation_empty() -> None:
+    page = AddressPage(addresses=[], total=2, resolution_source="")
+    assert page.requires_address_confirmation() is True
+
+
+def test_address_page_confirmation_unknown() -> None:
+    page = AddressPage(addresses=[], total=2, resolution_source="unknown_value")
+    assert page.requires_address_confirmation() is True
+
+
+def test_validate_address_id_valid() -> None:
+    assert validate_address_id("addr_123") == "addr_123"
+
+
+def test_validate_address_id_invalid_empty() -> None:
+    with pytest.raises(InvalidProviderId):
+        validate_address_id("")
+
+
+def test_validate_address_id_invalid_too_long() -> None:
+    with pytest.raises(InvalidProviderId):
+        validate_address_id("a" * 65)
+
+
+def test_validate_address_id_invalid_spaces() -> None:
+    with pytest.raises(InvalidProviderId):
+        validate_address_id("addr 123")
+
+
+def test_validate_address_id_invalid_slashes() -> None:
+    with pytest.raises(InvalidProviderId):
+        validate_address_id("addr/123")
+
+
+def test_validate_address_id_invalid_semicolons() -> None:
+    with pytest.raises(InvalidProviderId):
+        validate_address_id("addr;123")
 
 
 def test_invalid_address_id_rejected() -> None:
