@@ -10,6 +10,7 @@ from app.providers.errors import (
 )
 from app.providers.models import (
     Address,
+    AddressPage,
     Cart,
     CartLine,
     MenuItem,
@@ -148,9 +149,19 @@ class SwiggyFoodProvider(FoodProvider):
             raise CapabilityNotSupported(f"no tool available for {key}")
         return await self._caller.call_tool(name, arguments)
 
-    async def get_addresses(self) -> list[Address]:
-        data = _structured(await self._call("addresses", {}))
-        return [
+    async def get_addresses(
+        self,
+        page: int = 1,
+        explicit_address_id: str | None = None,
+        selected_address_id: str | None = None,
+    ) -> AddressPage:
+        args: dict[str, Any] = {"page": page}
+        if explicit_address_id is not None:
+            args["explicitAddressId"] = explicit_address_id
+        if selected_address_id is not None:
+            args["selectedAddressId"] = selected_address_id
+        data = _structured(await self._call("addresses", args))
+        addresses = [
             Address(
                 provider=self.name,
                 id=str(_require(item, "id", "addressId")),
@@ -162,6 +173,17 @@ class SwiggyFoodProvider(FoodProvider):
             )
             for item in _list(data, "addresses", "data")
         ]
+        pagination = _pick(data, "pagination") or {}
+        return AddressPage(
+            addresses=addresses,
+            page=int(_pick(pagination, "page") or page),
+            page_size=int(_pick(pagination, "pageSize") or 10),
+            total=int(_pick(pagination, "total") or len(addresses)),
+            total_pages=int(_pick(pagination, "totalPages") or 1),
+            has_more=bool(_pick(pagination, "hasMore") or False),
+            default_address_id=_pick(data, "defaultAddressId"),
+            resolution_source=_pick(data, "resolutionSource"),
+        )
 
     async def search_restaurants(self, query: str, address_id: str) -> list[Restaurant]:
         data = _structured(

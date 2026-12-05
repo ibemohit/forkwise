@@ -28,3 +28,15 @@ class CartLimitExceeded(ProviderError):
 
 class InvalidProviderId(ProviderError):
     pass
+
+
+class OrderRejected(ProviderError):
+    pass
+
+
+class OrderOutcomeUncertain(ProviderError):
+    pass
+
+
+class DuplicateOrder(ProviderError):
+    pass
