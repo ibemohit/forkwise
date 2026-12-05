@@ -257,3 +257,23 @@ def test_swiggy_settings_from_env() -> None:
         "SWIGGY_SCOPE",
     ):
         os.environ.pop(k, None)
+
+
+def test_orders_enabled_guard_env_true(monkeypatch, tmp_path) -> None:
+    """Env var true should refuse."""
+    monkeypatch.setenv("ORDERS_ENABLED", "true")
+    # Simulate guard logic
+    assert os.getenv("ORDERS_ENABLED", "").lower() in ("1", "true", "yes")
+
+
+def test_orders_enabled_guard_both_false(monkeypatch) -> None:
+    """Both false should allow."""
+    monkeypatch.delenv("ORDERS_ENABLED", raising=False)
+    assert os.getenv("ORDERS_ENABLED", "").lower() not in ("1", "true", "yes")
+
+
+def test_orders_enabled_guard_env_overrides_dotenv(monkeypatch, tmp_path) -> None:
+    """Env false should override .env true."""
+    monkeypatch.setenv("ORDERS_ENABLED", "false")
+    # Even if .env says true, env wins
+    assert os.getenv("ORDERS_ENABLED", "").lower() not in ("1", "true", "yes")

@@ -6,12 +6,16 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from dotenv import load_dotenv
 
-# Refuse to run if orders are enabled.
+load_dotenv()
+
+# Refuse to run if orders are enabled (env wins over .env).
 if os.getenv("ORDERS_ENABLED", "").lower() in ("1", "true", "yes"):
     print("ERROR: ORDERS_ENABLED must be false for smoke test.", file=sys.stderr)
     sys.exit(1)
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.providers.swiggy.client import SwiggyMCPClient
 from app.providers.swiggy.config import SwiggySettings
@@ -25,12 +29,12 @@ def _write_json(path: str, data: object) -> None:
 
 
 async def main(dump_tools: bool = False) -> None:
-    settings = SwiggySettings.from_env()
-    oauth_settings = settings.to_oauth_settings()
-    storage = FileTokenStorage(settings.environment)
-    oauth_client = SwiggyOAuthClient(oauth_settings, storage)
+    async with asyncio.timeout(180):
+        settings = SwiggySettings.from_env()
+        oauth_settings = settings.to_oauth_settings()
+        storage = FileTokenStorage(settings.environment)
+        oauth_client = SwiggyOAuthClient(oauth_settings, storage)
 
-    try:
         async with SwiggyMCPClient(oauth_settings, oauth_client) as client:
             tools = await asyncio.wait_for(client.caller.list_tools(), timeout=30)
             tool_names = [t.name for t in tools]
@@ -52,6 +56,11 @@ async def main(dump_tools: bool = False) -> None:
                 client.caller.call_tool("get_addresses", {}), timeout=30
             )
             structured = result.structured
+            if structured is None and result.text:
+                try:
+                    structured = json.loads(result.text)
+                except (json.JSONDecodeError, TypeError):
+                    structured = None
 
             # Redact: only print count and field names/types, never values.
             count = _extract_count(structured)
@@ -73,12 +82,6 @@ async def main(dump_tools: bool = False) -> None:
                 _write_json(out_path, catalogue)
                 print(f"Wrote tool catalogue to {out_path}")
             print("Requested scope:", oauth_settings.scope)
-    except TimeoutError:
-        print("ERROR: Operation timed out after 30 seconds.", file=sys.stderr)
-        sys.exit(1)
-    except Exception as exc:  # noqa: BLE001
-        print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
-        sys.exit(1)
 
 
 def _extract_count(structured: object) -> int | None:
@@ -90,11 +93,6 @@ def _extract_count(structured: object) -> int | None:
             val = structured.get(key)
             if isinstance(val, list):
                 return len(val)
-        # Fallback: if there's a total/count field
-        for key in ("total", "count", "total_count"):
-            val = structured.get(key)
-            if isinstance(val, int):
-                return val
     return None
 
 
@@ -120,4 +118,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--dump-tools", action="store_true")
     args = parser.parse_args()
-    asyncio.run(main(dump_tools=args.dump_tools))
+    try:
+        asyncio.run(main(dump_tools=args.dump_tools))
+    except Exception as exc:  # noqa: BLE001
+        print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
+        sys.exit(1)
