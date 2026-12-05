@@ -222,3 +222,14 @@ def test_temp_file_removed_on_unexpected_error(tmp_path, monkeypatch) -> None:
         asyncio.run(storage.set_tokens(_token()))
 
     assert list(tmp_path.glob(".swiggy-*.tmp")) == []
+
+
+def test_token_file_permissions(tmp_path) -> None:
+    storage = FileTokenStorage("staging", base_dir=tmp_path)
+    asyncio.run(storage.set_tokens(_token()))
+    token_path = tmp_path / "swiggy-staging.json"
+    assert token_path.exists()
+    mode = stat.S_IMODE(token_path.stat().st_mode)
+    assert mode == 0o600, f"Expected 0600, got {oct(mode)}"
+    dir_mode = stat.S_IMODE(tmp_path.stat().st_mode)
+    assert dir_mode == 0o700, f"Expected 0700, got {oct(dir_mode)}"

@@ -36,3 +36,35 @@ class SwiggyOAuthSettings:
 
     def client_metadata(self) -> OAuthClientMetadata:
         return build_client_metadata(self.redirect_uri, self.scope)
+
+
+import os
+
+
+@dataclass(frozen=True)
+class SwiggySettings:
+    """Swiggy MCP settings loaded from environment variables.
+
+    Does not import app.config or require DATABASE_URL.
+    """
+
+    mcp_url: str
+    redirect_uri: str
+    environment: str = "staging"
+
+    @classmethod
+    def from_env(cls) -> "SwiggySettings":
+        mcp_url = os.getenv("SWIGGY_MCP_URL", "https://mcp.swiggy.com/food")
+        redirect_uri = os.getenv(
+            "SWIGGY_REDIRECT_URI", "http://127.0.0.1:8765/callback"
+        )
+        environment = os.getenv("SWIGGY_ENVIRONMENT", "staging")
+        return cls(mcp_url=mcp_url, redirect_uri=redirect_uri, environment=environment)
+
+    def to_oauth_settings(self, scope: str = DEFAULT_SCOPE) -> SwiggyOAuthSettings:
+        return SwiggyOAuthSettings(
+            server_url=self.mcp_url,
+            redirect_uri=self.redirect_uri,
+            environment=self.environment,
+            scope=scope,
+        )
