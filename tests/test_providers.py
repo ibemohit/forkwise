@@ -13,7 +13,6 @@ from app.providers.errors import (
     ProviderError,
 )
 from app.providers.models import (
-    Address,
     Cart,
     CartLine,
     MenuItem,
@@ -82,8 +81,12 @@ class DummyProvider(FoodProvider):
     def capabilities(self) -> ProviderCapabilities:
         return self._capabilities
 
-    async def get_addresses(self) -> list[Address]:
-        return []
+    async def get_addresses(
+        self, page=1, explicit_address_id=None, selected_address_id=None
+    ):
+        from app.providers.models import AddressPage
+
+        return AddressPage(addresses=[])
 
     async def search_restaurants(self, query: str, address_id: str) -> list[Restaurant]:
         return []

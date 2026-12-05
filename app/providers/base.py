@@ -10,7 +10,7 @@ from app.providers.errors import (
     ProviderError,
 )
 from app.providers.models import (
-    Address,
+    AddressPage,
     Cart,
     CartLine,
     MenuItem,
@@ -41,7 +41,12 @@ class FoodProvider(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    async def get_addresses(self) -> list[Address]:
+    async def get_addresses(
+        self,
+        page: int = 1,
+        explicit_address_id: str | None = None,
+        selected_address_id: str | None = None,
+    ) -> "AddressPage":
         raise NotImplementedError
 
     @abstractmethod
