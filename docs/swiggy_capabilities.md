@@ -51,14 +51,16 @@ Generated from `docs/swiggy_tools.json` (local, git-ignored). 20 tools.
 ### Missing contract methods
 - No `get_order_details`, `get_food_delivery_status`, `get_payment_options`, `check_payment_status`, `confirm_order`, `fetch_coupons`, `apply_coupon`, `create_address`, `delete_address`, `flush_cart`, `report_error` in FoodProvider.
 
-## 1. Payment flow
+## Questions answered from the schemas
+
+### 1. Payment flow
 
 Payment is **not COD-only**. There is an online UPI payment step.
 
 - `get_payment_options`: "Fetch live payment options for the current cart. The live list will not include UPI methods if the user isn't yet eligible for UPI payments, or if UPI is temporarily unavailable for this business line." Returns available payment methods (e.g. UPI, Cash). Optional `cartAmount` (deprecated), `addressId`.
 - `place_food_order`: accepts `paymentMethod` ("The payment method the user selected (e.g. "UPI" or "Cash")"). For UPI-eligible users this is REQUIRED. Also accepts `intentApp` (UPI app package name), `generateUPIQR` (boolean), `noteToRestaurant`.
 - `check_payment_status`: "Check status of an in-flight UPI payment. On a final status it also tries to settle the order: SUCCESS confirms it, FAILED marks it failed. PENDING changes nothing." Takes `paasId` (payment transaction ID from place-order response).
-- `confirm_order`: "Confirm a UPI order after payment, moving it from PENDING_PAYMENT to PLACED. Usually not needed: check_payment_status and the payment widget confirm automatically. Call it when check_payment_status's..."
+- `confirm_order`: "Confirm a UPI order after payment, moving it from PENDING_PAYMENT to PLACED. Usually not needed: check_payment_status and the payment widget confirm automatically." (the description continues; read the full text in docs/swiggy_tools.json before implementing)
 
 **Order of calls:** `place_food_order` → (UPI payment via app/QR) → `check_payment_status` (polls) → optionally `confirm_order` if check_payment_status indicates it's needed.
 
