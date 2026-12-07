@@ -8,5 +8,12 @@ class Settings(BaseSettings):
     orders_enabled: bool = False
     database_url: str
 
+    meta_app_secret: str = ""
+    whatsapp_verify_token: str = ""
+    whatsapp_access_token: str = ""
+    whatsapp_phone_number_id: str = ""
+    whatsapp_business_account_id: str | None = None
+    whatsapp_api_version: str = "v19.0"
+
 
 settings = Settings()
