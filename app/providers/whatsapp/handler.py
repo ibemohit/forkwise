@@ -1,6 +1,6 @@
 """WhatsApp webhook event handler.
 
-Connects incoming WhatsApp messages to the Forkwise FoodAgent and sends
+Connects incoming WhatsApp webhook events to the Forkwise FoodAgent and sends
 responses back via the WhatsApp Cloud API.
 """
 
@@ -11,7 +11,21 @@ from app.providers.whatsapp.client import WhatsAppClient
 
 
 class WhatsAppHandler:
-    """Handle incoming WhatsApp webhook events and route them to the agent."""
+    """Handle incoming WhatsApp webhook events and route them to the agent.
+
+    Duplicate protection uses a class-level :data:`_processed_ids` set that
+    lives in process memory only. Production limitations:
+
+    * Memory-resident dedup is lost on restart or redeploy.
+    * With multiple workers/processes, each worker has its own set — the same
+      message ID could be processed more than once across workers.
+    * The set is unbounded and grows with message volume; for long-running
+      deployments, replace it with a Redis-backed or database-backed dedup
+      store keyed by message ID with a TTL.
+
+    For single-worker local development this is sufficient. For production,
+    swap this out before deploying to multiple replicas.
+    """
 
     def __init__(self, agent: FoodAgent | None, client: WhatsAppClient) -> None:
         self._agent = agent
