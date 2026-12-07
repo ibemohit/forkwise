@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from fastapi import HTTPException
+
 from app.agent.agent import FoodAgent
 
 
@@ -24,5 +26,5 @@ async def get_agent() -> FoodAgent:
     """Return the singleton agent; never rebuild per request."""
 
     if _state is None:
-        raise RuntimeError("application state is not configured")
+        raise HTTPException(status_code=503, detail="agent not configured")
     return _state.agent
