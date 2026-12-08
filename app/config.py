@@ -15,5 +15,11 @@ class Settings(BaseSettings):
     whatsapp_business_account_id: str | None = None
     whatsapp_api_version: str = "v19.0"
 
+    allowed_senders: str = ""
+    agent_api_key: str = ""
+
+    ollama_url: str = "http://localhost:11434/api/generate"
+    ollama_model: str = "qwen3"
+
 
 settings = Settings()

@@ -13,13 +13,17 @@ class FakeAgent:
         self._reply = reply
         self._exc = exc
 
-    async def handle(self, text):
+    async def handle(self, sender, text):
         if self._exc is not None:
             raise self._exc
         return self._reply
 
 
-def _client(agent):
+def _client(agent, api_key="test-key", from_user_id="9876543210"):
+    from app.config import settings
+
+    settings.agent_api_key = api_key
+    settings.allowed_senders = "9876543210"
     app.dependency_overrides[get_agent] = lambda: agent
     return TestClient(app)
 
@@ -49,7 +53,11 @@ def test_database_health_does_not_leak_secrets() -> None:
 
 def test_agent_message() -> None:
     client = _client(FakeAgent(AgentReply(message="hi", data={"x": 1})))
-    response = client.post("/agent/message", json={"text": "hello"})
+    response = client.post(
+        "/agent/message",
+        json={"text": "hello", "from_user_id": "9876543210"},
+        headers={"X-API-Key": "test-key"},
+    )
     assert response.status_code == 200
     body = response.json()
     assert body["message"] == "hi"
@@ -60,19 +68,31 @@ def test_agent_clarification() -> None:
     client = _client(
         FakeAgent(AgentReply(message="which area?", needs_clarification=True))
     )
-    response = client.post("/agent/message", json={"text": "food"})
+    response = client.post(
+        "/agent/message",
+        json={"text": "food", "from_user_id": "9876543210"},
+        headers={"X-API-Key": "test-key"},
+    )
     assert response.json()["needs_clarification"] is True
 
 
 def test_empty_text_rejected() -> None:
     client = _client(FakeAgent())
-    response = client.post("/agent/message", json={"text": ""})
+    response = client.post(
+        "/agent/message",
+        json={"text": "", "from_user_id": "9876543210"},
+        headers={"X-API-Key": "test-key"},
+    )
     assert response.status_code == 422
 
 
 def test_provider_error_returns_502() -> None:
     client = _client(FakeAgent(exc=ProviderError("boom")))
-    response = client.post("/agent/message", json={"text": "hello"})
+    response = client.post(
+        "/agent/message",
+        json={"text": "hello", "from_user_id": "9876543210"},
+        headers={"X-API-Key": "test-key"},
+    )
     assert response.status_code == 502
     assert response.json()["error"] == "provider_error"
 

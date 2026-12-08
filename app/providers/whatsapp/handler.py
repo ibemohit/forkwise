@@ -4,10 +4,14 @@ Connects incoming WhatsApp webhook events to the Forkwise FoodAgent and sends
 responses back via the WhatsApp Cloud API.
 """
 
+import logging
 from typing import Any, ClassVar
 
 from app.agent.agent import FoodAgent
 from app.providers.whatsapp.client import WhatsAppClient
+from app.security import is_allowed_sender, log_sender
+
+logger = logging.getLogger(__name__)
 
 
 class WhatsAppHandler:
@@ -58,6 +62,15 @@ class WhatsAppHandler:
         results: list[dict[str, Any]] = []
         for msg in self._extract_messages(body):
             message_id = msg.get("id", "")
+            from_number = msg.get("from", "")
+
+            # Sender allowlist check: denied senders get no agent call, no reply
+            if not is_allowed_sender(from_number):
+                logger.warning(
+                    "Denied WhatsApp message from sender %s", log_sender(from_number)
+                )
+                continue
+
             if message_id and self.is_duplicate(message_id):
                 continue
 
@@ -99,7 +112,7 @@ class WhatsAppHandler:
                 )
                 continue
 
-            reply = await self._agent.handle(text_body)
+            reply = await self._agent.handle(from_number, text_body)
 
             await self._send_text(from_number, reply.message)
 

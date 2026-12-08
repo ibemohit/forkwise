@@ -20,7 +20,7 @@ class FakeAgent:
         self._reply = reply
         self._exc = exc
 
-    async def handle(self, text):
+    async def handle(self, sender, text):
         if self._exc is not None:
             raise self._exc
         return self._reply
@@ -36,6 +36,7 @@ def _client(
     settings.meta_app_secret = app_secret
     settings.whatsapp_access_token = access_token
     settings.whatsapp_phone_number_id = "123456789"
+    settings.allowed_senders = "+1234567890"
     if agent is not None:
         set_state(AppState(agent=agent))
     return TestClient(app)
@@ -78,7 +79,7 @@ class TestWebhookVerification:
         client = _client()
         response = client.get(
             "/whatsapp/webhook",
-            headers={
+            params={
                 "hub.mode": "subscribe",
                 "hub.challenge": "123456",
                 "hub.verify_token": "test-verify-token",
@@ -91,7 +92,7 @@ class TestWebhookVerification:
         client = _client()
         response = client.get(
             "/whatsapp/webhook",
-            headers={
+            params={
                 "hub.mode": "subscribe",
                 "hub.challenge": "123456",
                 "hub.verify_token": "wrong-token",
@@ -103,6 +104,18 @@ class TestWebhookVerification:
         client = _client()
         response = client.get("/whatsapp/webhook")
         assert response.status_code == 400
+
+    def test_empty_verify_token_returns_503(self) -> None:
+        client = _client(verify_token="")
+        response = client.get(
+            "/whatsapp/webhook",
+            params={
+                "hub.mode": "subscribe",
+                "hub.challenge": "123456",
+                "hub.verify_token": "anything",
+            },
+        )
+        assert response.status_code == 503
 
 
 class TestIncomingMessage:
@@ -199,3 +212,14 @@ class TestIncomingMessage:
         response = self._post(client, payload, secret="test-secret")
         # Webhook should still return 200 even if agent fails
         assert response.status_code == 200
+
+    def test_denied_sender_no_reply(self) -> None:
+        """Messages from senders not on the allowlist produce no reply."""
+        agent = FakeAgent(AgentReply(message="hi"))
+        client = _client(agent)
+        # Sender not on allowlist (only +1234567890 is allowed)
+        payload = _text_webhook_payload("+9999999999", "msg-007", "hello")
+        response = self._post(client, payload, secret="test-secret")
+        assert response.status_code == 200
+        body = response.json()
+        assert body["processed"] == 0  # No messages processed
