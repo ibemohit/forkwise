@@ -13,7 +13,7 @@ class MockAgent:
     def __init__(self) -> None:
         self.name = "mock"
 
-    async def handle(self, text: str) -> AgentReply:
+    async def handle(self, sender: str, text: str) -> AgentReply:
         query = (text or "").strip().lower()
 
         if not query:
@@ -64,7 +64,7 @@ class MockAgent:
 
         if "order" in query:
             return AgentReply(
-                message="Please confirm your order before I can place it.",
+                message="Please review your order summary and reply with CONFIRM <code>.",
                 needs_clarification=True,
             )
 

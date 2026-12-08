@@ -1,7 +1,6 @@
 import asyncio
 
 from app.agent.agent import FoodAgent, Intent
-from app.config import settings
 from app.providers.base import ProviderCapabilities
 from app.providers.models import OrderStatus
 from app.providers.swiggy.client import ToolResult
@@ -24,36 +23,72 @@ def _agent(intent, tools, responses, capabilities=None):
 
 def test_search_success() -> None:
     agent = _agent(
-        Intent(action="search", query="biryani", address_id="a1"),
-        ["search_restaurants"],
+        Intent(action="search", query="biryani"),
+        ["get_addresses", "search_restaurants"],
         {
+            "get_addresses": ToolResult(
+                structured={
+                    "addresses": [
+                        {
+                            "id": "a1",
+                            "label": "Home",
+                            "line1": "1 Main St",
+                            "city": "Pune",
+                            "postalCode": "411001",
+                        }
+                    ]
+                },
+                text="",
+            ),
             "search_restaurants": ToolResult(
                 structured={
                     "restaurants": [{"id": "r1", "name": "Cafe", "isOpen": True}]
                 },
                 text="",
-            )
+            ),
         },
     )
 
-    reply = asyncio.run(agent.handle("biryani near me"))
+    reply = asyncio.run(agent.handle("sender-1", "biryani near me"))
 
     assert reply.needs_clarification is False
     assert len(reply.data) == 1
 
 
 def test_search_clarification() -> None:
-    agent = _agent(Intent(action="search", query="biryani"), [], {})
+    agent = _agent(
+        Intent(action="search", query="biryani"),
+        ["get_addresses", "search_restaurants"],
+        {
+            "get_addresses": ToolResult(
+                structured={
+                    "addresses": [
+                        {
+                            "id": "a1",
+                            "label": "Home",
+                            "line1": "1 Main St",
+                            "city": "Pune",
+                            "postalCode": "411001",
+                        }
+                    ]
+                },
+                text="",
+            ),
+            "search_restaurants": ToolResult(structured={"restaurants": []}, text=""),
+        },
+    )
 
-    reply = asyncio.run(agent.handle("biryani"))
+    reply = asyncio.run(agent.handle("sender-1", "biryani"))
 
-    assert reply.needs_clarification is True
+    # Zero results is not clarification; it's an empty search result
+    assert reply.needs_clarification is False
+    assert len(reply.data) == 0
 
 
 def test_unknown_clarification() -> None:
     agent = _agent(Intent(action="unknown"), [], {})
 
-    reply = asyncio.run(agent.handle("hmm"))
+    reply = asyncio.run(agent.handle("sender-1", "hmm"))
 
     assert reply.needs_clarification is True
 
@@ -66,29 +101,41 @@ def test_order_requires_confirmation() -> None:
         capabilities=ProviderCapabilities(payment_methods=["cod"]),
     )
 
-    reply = asyncio.run(agent.handle("order it"))
+    reply = asyncio.run(agent.handle("sender-1", "order it"))
 
     assert reply.needs_clarification is True
+    assert "Confirmation code:" in reply.message
 
 
-def test_order_success(monkeypatch) -> None:
-    monkeypatch.setattr(settings, "orders_enabled", True)
+def test_order_no_confirmed_flag() -> None:
+    """Intent has no confirmed field; order always creates a pending record."""
     agent = _agent(
-        Intent(action="order", confirmed=True, payment_method="cod"),
-        ["get_food_cart", "place_food_order"],
-        {
-            "get_food_cart": ToolResult(structured=CART, text=""),
-            "place_food_order": ToolResult(
-                structured={"orderId": "o1", "status": "placed"}, text=""
-            ),
-        },
+        Intent(action="order", payment_method="cod"),
+        ["get_food_cart"],
+        {"get_food_cart": ToolResult(structured=CART, text="")},
         capabilities=ProviderCapabilities(payment_methods=["cod"]),
     )
 
-    reply = asyncio.run(agent.handle("place my order"))
+    reply = asyncio.run(agent.handle("sender-1", "place my order"))
 
-    assert "o1" in reply.message
-    assert reply.needs_clarification is False
+    # Should create a pending record, NOT place the order directly
+    assert reply.needs_clarification is True
+    assert "Confirmation code:" in reply.message
+
+
+def test_order_requires_explicit_payment_method() -> None:
+    """Order without payment method asks for it, no default to cod."""
+    agent = _agent(
+        Intent(action="order"),
+        ["get_food_cart"],
+        {"get_food_cart": ToolResult(structured=CART, text="")},
+        capabilities=ProviderCapabilities(payment_methods=["cod"]),
+    )
+
+    reply = asyncio.run(agent.handle("sender-1", "place my order"))
+
+    assert reply.needs_clarification is True
+    assert "payment method" in reply.message.lower()
 
 
 def test_track_success() -> None:
@@ -102,6 +149,6 @@ def test_track_success() -> None:
         },
     )
 
-    reply = asyncio.run(agent.handle("where is my order"))
+    reply = asyncio.run(agent.handle("sender-1", "where is my order"))
 
     assert reply.data is OrderStatus.DELIVERED

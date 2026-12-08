@@ -50,13 +50,20 @@ class WhatsAppHandler:
                 messages.extend(value.get("messages", []))
         return messages
 
-    async def handle_incoming(self, body: dict[str, Any]) -> list[dict[str, Any]]:
+    async def handle_incoming(
+        self, body: dict[str, Any], allowed_messages: list[dict[str, Any]] | None = None
+    ) -> list[dict[str, Any]]:
         """Process all messages in a webhook payload.
 
         Returns a list of result dicts describing what was done for each message.
         """
         results: list[dict[str, Any]] = []
-        for msg in self._extract_messages(body):
+        messages = (
+            allowed_messages
+            if allowed_messages is not None
+            else self._extract_messages(body)
+        )
+        for msg in messages:
             message_id = msg.get("id", "")
             if message_id and self.is_duplicate(message_id):
                 continue
@@ -99,7 +106,7 @@ class WhatsAppHandler:
                 )
                 continue
 
-            reply = await self._agent.handle(text_body)
+            reply = await self._agent.handle(from_number, text_body)
 
             await self._send_text(from_number, reply.message)
 
