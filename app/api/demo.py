@@ -377,7 +377,7 @@ CHAT_HTML = r"""<!DOCTYPE html>
     </div>
     <script>
         const API_BASE = '';
-        const SENDER_ID = 'demo-user';
+        const SENDER_ID = '9315386601';
         const messagesEl = document.getElementById('messages');
         const inputEl = document.getElementById('message-input');
         const sendBtn = document.getElementById('send-btn');
