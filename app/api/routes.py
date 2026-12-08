@@ -4,6 +4,7 @@ import logging
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse
 
 from app.agent.agent import FoodAgent
 from app.api.schemas import MessageRequest, MessageResponse
@@ -169,3 +170,105 @@ def _extract_all_messages(body: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 router.include_router(whatsapp_router, prefix="/whatsapp")
+
+
+@router.get("/chat", response_class=HTMLResponse)
+async def chat_ui() -> HTMLResponse:
+    """Simple click-to-chat UI for testing the WhatsApp bot."""
+    return HTMLResponse(
+        content=r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forkwise WhatsApp Bot</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        .card { background: white; border-radius: 16px; padding: 32px; max-width: 420px; width: 100%; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h1 { color: #1a1a1a; margin-bottom: 8px; font-size: 24px; }
+        p { color: #666; margin-bottom: 24px; font-size: 14px; }
+        .whatsapp-btn { display: flex; align-items: center; justify-content: center; gap: 10px; background: #25d366; color: white; border: none; border-radius: 12px; padding: 16px 24px; font-size: 16px; font-weight: 600; width: 100%; margin-bottom: 20px; cursor: pointer; text-decoration: none; }
+        .whatsapp-btn:hover { background: #1eb855; }
+        .whatsapp-btn svg { width: 24px; height: 24px; }
+        .divider { display: flex; align-items: center; text-align: center; color: #999; font-size: 12px; margin: 20px 0; }
+        .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #ddd; }
+        .input-group { margin-bottom: 14px; }
+        .input-group label { display: block; font-size: 12px; color: #666; margin-bottom: 6px; font-weight: 500; }
+        .input-group input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+        .btn-row { display: flex; gap: 10px; margin-bottom: 16px; }
+        .btn-row button { flex: 1; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; }
+        .btn-whatsapp { background: #25d366; color: white; }
+        .btn-whatsapp:hover { background: #1eb855; }
+        .btn-test { background: #007bff; color: white; }
+        .btn-test:hover { background: #0056b3; }
+        .response { margin-top: 16px; padding: 14px; border-radius: 8px; background: #fff; border: 1px solid #eee; font-size: 13px; line-height: 1.5; color: #333; display: none; }
+        .response.error { color: #d32f2f; border-color: #ffcdd2; }
+        .hint { font-size: 12px; color: #888; margin-top: 8px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Forkwise Bot</h1>
+        <p>Order food via WhatsApp.</p>
+        <div class="input-group">
+            <label>WhatsApp Business Number</label>
+            <input type="text" id="waNumber" value="" placeholder="e.g. 919876543210 (include country code)">
+        </div>
+        <a id="waLink" class="whatsapp-btn" target="_blank">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M2 12s3 8 10 8 10-8 10-8-3-8-10-8-10 8-10 8z"/><path d="M12 6.5c-3.2 0-4.3 1.4-4.3 3.1 0 2.8 3.3 5.5 5.8 6.5V18h6v-2.7c3-1 5.8-3.8 5.8-6.9 0-1.7-1.1-3.1-4.3-3.1"/></svg>
+            Open Chat in WhatsApp
+        </a>
+        <div class="divider"><span>Or test directly via API</span></div>
+        <div class="input-group">
+            <label>Your phone number (sender)</label>
+            <input type="text" id="sender" value="9876543210" placeholder="e.g. 9315386601">
+        </div>
+        <div class="input-group">
+            <label>Message</label>
+            <input type="text" id="message" value="hello" placeholder="e.g. search biryani">
+        </div>
+        <div class="btn-row">
+            <button class="btn-test" onclick="sendMessage()">Send Test Message</button>
+        </div>
+        <div id="result" class="response"></div>
+        <p class="hint">API key: test-key-123 &nbsp;|&nbsp; Endpoint: /agent/message</p>
+    </div>
+    <script>
+        function updateWhatsAppLink() {
+            const num = document.getElementById('waNumber').value.replace(/\D/g, '');
+            const link = document.getElementById('waLink');
+            if (num) {
+                link.href = 'https://wa.me/' + num;
+                link.style.display = 'flex';
+            } else {
+                link.style.display = 'none';
+            }
+        }
+        document.getElementById('waNumber').addEventListener('input', updateWhatsAppLink);
+        updateWhatsAppLink();
+
+        async function sendMessage() {
+            const sender = document.getElementById('sender').value;
+            const message = document.getElementById('message').value;
+            const result = document.getElementById('result');
+            result.style.display = 'block';
+            result.textContent = 'Sending...';
+            try {
+                const resp = await fetch('/agent/message', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-API-Key': 'test-key-123' },
+                    body: JSON.stringify({ text: message, from_user_id: sender })
+                });
+                const data = await resp.json();
+                result.className = 'response' + (resp.ok ? '' : ' error');
+                result.textContent = JSON.stringify(data, null, 2);
+            } catch (e) {
+                result.className = 'response error';
+                result.textContent = 'Error: ' + e.message;
+            }
+        }
+    </script>
+</body>
+</html>"""
+    )
