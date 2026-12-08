@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.api.demo import router as demo_router
 from app.api.routes import router
 from app.config import settings
 from app.providers.errors import ProviderError
@@ -112,6 +113,7 @@ def _file_token_storage():
 
 app = FastAPI(title="Forkwise", lifespan=lifespan)
 app.include_router(router)
+app.include_router(demo_router)
 
 
 @app.exception_handler(ProviderError)
