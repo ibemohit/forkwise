@@ -1,6 +1,6 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from app.agent.agent import FoodAgent
 from app.api.schemas import MessageRequest, MessageResponse
@@ -36,9 +36,9 @@ whatsapp_router = APIRouter()
 
 @whatsapp_router.get("/webhook")
 async def whatsapp_verify(
-    hub_mode: str | None = Header(None, alias="hub.mode"),
-    hub_challenge: str | None = Header(None, alias="hub.challenge"),
-    hub_verify_token: str | None = Header(None, alias="hub.verify_token"),
+    hub_mode: str | None = Query(None, alias="hub.mode"),
+    hub_challenge: str | None = Query(None, alias="hub.challenge"),
+    hub_verify_token: str | None = Query(None, alias="hub.verify_token"),
 ) -> dict[str, str] | int:
     """Meta webhook verification challenge."""
     if hub_mode == "subscribe" and hub_challenge:
