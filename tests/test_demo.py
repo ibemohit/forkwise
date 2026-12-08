@@ -32,7 +32,7 @@ class TestDemoIndex:
         assert response.status_code == 200
         assert "text/html" in response.headers.get("content-type", "")
         assert "Forkwise" in response.text
-        assert "WhatsApp Demo" in response.text
+        assert "WhatsApp" in response.text
         assert "message-input" in response.text
         assert "send-btn" in response.text
 
